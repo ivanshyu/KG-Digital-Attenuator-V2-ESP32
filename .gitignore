@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+.venv/
+build/
+dist/
+*.kicad_prl
+*-backups/
+*.lck
+~*
+
+review/

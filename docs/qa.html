@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KG V2 · Bench record</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:990px;padding:32px 20px 72px;background:#f6f7f5;color:#1c3036;font:16px/1.5 system-ui,sans-serif}header{border-top:5px solid #08736c;padding-top:18px}small,output{color:#08645d;font-weight:700}h1,h2{letter-spacing:-.035em;margin:8px 0}h2{margin-top:32px}p{max-width:76ch;margin:6px 0 16px}nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav output{margin-right:auto}button,input,select,textarea{font:inherit;border:1px solid #b2c1bf;border-radius:6px;background:white;color:inherit;padding:6px}input,textarea{width:100%}button{cursor:pointer;padding:8px 14px}button:first-of-type{background:#105d58;color:white}table{width:100%;border-spacing:0;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:7px 10px;border-bottom:1px solid #dce4e2;text-align:left}th{background:#e4ece9;font-weight:620}td{background:white}tr[data-state=pass] td{background:#e3f4ed}tr[data-state=check] td{background:#fff0e2}td:last-child{min-width:190px;white-space:normal}td input{min-width:74px}section{overflow:auto}aside{padding:14px 16px;background:#fff2df;border-left:4px solid #c16625;margin:18px 0}label{display:block;margin:12px 0}label input{margin-top:5px}textarea{min-height:100px}strong{font-weight:650}#dc td:last-child{min-width:80px}
+@media print{body{font-size:11px;padding:0;background:white}button{display:none}section{overflow:visible}table{font-size:11px}td,th,select,input{padding:3px}tr{break-inside:avoid}h2{break-after:avoid}#levels{break-before:page}textarea{field-sizing:content}input,select,textarea{border:none;appearance:none}}
+</style>
+<header><small>KG DIGITAL ATTENUATOR V2 &nbsp; / &nbsp; MD50ET &nbsp; / &nbsp; v1.1 BETA</small>
+<h1>Bench record</h1>
+<p>Manual results only. This page stays offline and cannot read or operate the controller. Save a copy to keep your entries after closing the page.</p></header>
+<nav><output id="progress" aria-live="polite"></output><button id="save">Save filled HTML</button><button id="print">Print / PDF</button></nav>
+<label>Board and date<input id="board" placeholder="Build ID, board revision, test date"></label>
+<aside><strong>Before testing</strong> &nbsp; Disconnect audio equipment. Use separate supplies and both CS resistors. Start Viewe first, then V2. Stop on sustained current, unexpected switching or a fault. Power down and discharge before rewiring or checking resistance.</aside>
+<h2>01 &nbsp; Individual relays</h2>
+<p>Use the relays build. Verify both contact states. A silent first command can be normal if the relay already holds that position. Mark a result only after checking both directions.</p>
+<section><table><thead><tr><th>Test</th><th>Relay</th><th>Inputs</th><th>Bit</th><th>Driver · A/B</th><th>Result</th><th>Follow-up</th></tr></thead><tbody id="relays"></tbody></table></section>
+<h2 id="levels">02 &nbsp; DC levels</h2>
+<p>Use the stages build with the COMBO menu. Record each output in volts, one channel at a time. Disconnect the control harness before moving a disconnected supply to the 33 kΩ injection setup. Confirm the mirrored connector labels. Compare with your own bypass reading.</p>
+<section><table><thead><tr><th>Code</th><th>Nominal dB</th><th>O1 · V</th><th>O2 · V</th><th>O3 · V</th><th>O4 · V</th></tr></thead><tbody id="dc"></tbody></table></section>
+<label>Findings and repairs<textarea id="notes" placeholder="Record the supply, input voltage, suspected joints and retest results."></textarea></label>
+<script>
+const el = id => document.getElementById(id);
+function row(target, cells) {
+  const tr = el(target).insertRow();
+  for (const text of cells) tr.insertCell().textContent = text;
+  return tr;
+}
+function render(){
+  let pass=0,check=0;
+  for(const select of document.querySelectorAll('select')){
+    const tr=select.closest('tr');
+    tr.dataset.state=select.value;
+    pass+=Number(select.value==='pass');check+=Number(select.value==='check');
+    tr.cells[6].textContent=select.value==='check' ?
+      'One input only? Inspect RS'+tr.cells[3].textContent+' and the contact joints. Both? Inspect '+tr.cells[1].textContent+' coil joints, the two 51 Ω resistors and driver '+tr.cells[4].textContent+'.' :
+      select.value==='pass'?'Both positions verified':'—';
+  }
+  el('progress').textContent=pass+' passed   ·   '+check+' to inspect   ·   '+(16-pass-check)+' pending';
+}
+if(!el('relays').rows.length){
+  for(let i=0;i<16;i++){
+    const j=i%4, id=(i<8?'T':'B')+(8-i%8);
+    const tr=row('relays',[String(i+1).padStart(2,'0'),id,i%8<4?'3 + 4':'1 + 2',i<8?3-j:4+j,'BADC'[i>>2]+' · '+(1+j)+'/'+(8-j),'','']);
+    const select=document.createElement('select');
+    select.setAttribute('aria-label',id+' result');
+    for (const [v,t] of [['','Pending'],['pass','Pass'],['check','Inspect']]) select.add(new Option(t,v));
+    tr.cells[5].append(select);
+  }
+  for (const code of [0,1,3,7,15,31,63,0]){
+    const tr=row('dc',[String(code).padStart(3,'0'),(-code/2).toFixed(1)]);
+    for(let ch=1;ch<=4;ch++){
+      const input=document.createElement('input');
+      input.type='number';input.min='0';input.step='any';input.inputMode='decimal';
+      input.setAttribute('aria-label','Reading '+tr.rowIndex+' O'+ch+' volts');
+      tr.insertCell().append(input);
+    }
+  }
+}
+document.addEventListener('change',render);render();
+el('print').onclick=()=>window.print();
+el('save').onclick=()=>{
+  for(const x of document.querySelectorAll('input')) x.setAttribute('value',x.value);
+  for(const o of document.querySelectorAll('option')) o.toggleAttribute('selected',o.selected);
+  el('notes').textContent=el('notes').value;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['<!doctype html>\n',document.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
+  a.download='KG-V2-'+Date.now()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+</script>
+</html>
