@@ -33,6 +33,12 @@ For each row the four A/B output pairs are 1/8, 2/7, 3/6 and 4/5 respectively. A
 
 The commands report what the MCU sent. For either build, power V2 down and investigate `STOP` or `GPIO ERROR` before another attempt.
 
+## Volume mode link checks (1.5.5)
+
+For each idle decision the firmware reads GPIO39, GPIO40 and GPIO44 together. With SCLK and DIN low, either CS level is valid. A low sample restarts the one-second settling period. A high clock or data line outside transmission still triggers ERR 3. A failed relay transaction remains an ERR 2 stop.
+
+[Recover an ERR 3 stop](../README.md#link-stop-recovery-wi-fi-155) only after turning off V2 and checking wiring. Recovery requires one second of low samples with the knob released, a new two-second physical press and a debounced release. Any observed high line or encoder step cancels the gesture. Check that the sent counter stays unchanged until a fresh sync. The retained relay positions are unknown until sync, even if the software shows mute.
+
 ## DC spot checks
 
 On my bench I used the stage test with the amplifier disconnected. After each code I removed V2 power, let the supply discharge and disconnected the control harness before moving the supply to the passive audio side. With the supply off, I connected 5 V through **33 kΩ** to one input. I used its adjacent audio ground as the return and read the matching output relative to the same audio ground. I removed the injection leads with power off before reconnecting controls. Check the lettering carefully. The two pairs of channels are mirrored. Never use the resistance range on an energized circuit.

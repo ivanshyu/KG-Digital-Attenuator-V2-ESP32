@@ -33,6 +33,14 @@ static void exhaust() {
 }
 
 struct Trace : RelayTrace {
+  unsigned samples=0;
+  bool riseOnRead=false;
+  Link sampleLink() {
+    ++samples;
+    const Link sample=high||din?Link::Invalid:powered?Link::Idle:Link::Low;
+    if(riseOnRead) { powered=true; riseOnRead=false; }
+    return sample;
+  }
   uint32_t ms=UINT32_MAX-520;
   uint32_t nowMs() const { return ms + us/1000; }
   uint32_t lastEnd=0;
@@ -114,9 +122,96 @@ static void testTurning() {
   assert(r.c.ladder.at(99));
   puts("Turn rate, rollover, reversal, fine zone, saturation, mute and merged target OK");
 }
+static void testLink() {
+  // All combinations in GPIO_IN1, with unrelated pins at either extreme.
+  for(unsigned bits=0;bits<8;bits++) for(uint32_t other:{0u,~0x1180u}) {
+    const bool cs=bits&4, clk=bits&2, din=bits&1;
+    uint32_t pins=other | (uint32_t(cs)<<12) | (uint32_t(clk)<<8) | (uint32_t(din)<<7);
+    assert(LinkPins::classify(pins)==(clk||din?Link::Invalid:cs?Link::Idle:Link::Low));
+    for(bool high:{false,true}) for(bool data:{false,true})
+      assert(LinkPins::selected(pins,high,data)==(!cs && clk==high && din==data));
+  }
+  Rig edge;
+  edge.t.powered=false; edge.t.riseOnRead=true;
+  edge.tick();
+  assert(edge.t.samples==1 && edge.t.powered && edge.c.phase==Phase::Waiting && !edge.t.clocks);
+  edge.boot();
+
+  for(bool clk:{false,true}) {
+    Rig r;
+    r.c.start(92); r.c.level=5;
+    r.c.hasProfile=true;
+    r.c.switchNetwork(true,true);
+    r.c.page=Page::Home;
+    const unsigned epoch=r.c.radioEpoch;
+    r.t.high=clk; r.t.din=!clk;
+    r.tick();
+    assert(r.c.phase==Phase::Fault && r.c.error==Error::Link && r.c.muted && !r.c.remote);
+    assert(!r.c.apply({Op::Unmute,0,r.c.revision},r.t.ms));
+    r.t.high=r.t.din=false;
+    r.tick(2000); r.tick(1,true); r.tick(40,true); r.tick(2500,true);
+    assert(r.c.retry==Retry::Blocked); // CS still high.
+    r.t.powered=false;
+    r.tick(3500,true);
+    assert(r.c.retry==Retry::Blocked); // Already held before power down.
+    auto ready=[&](){
+      r.tick(1);r.tick(40);r.tick(999);
+      assert(r.c.phase==Phase::Fault && r.c.retry==Retry::Blocked);
+      r.tick(1);
+      assert(r.c.retry==Retry::Ready && !r.t.clocks);
+    };
+    auto hold=[&](){
+      r.tick(1,true);r.tick(40,true);
+      assert(r.c.retry==Retry::Holding);
+    };
+    ready();hold();r.tick(1999,true);r.tick(1); // Short press.
+    ready();hold();r.tick(900,true,1); // Rotation.
+    ready();hold();r.t.powered=true;r.tick(2000,true); // CS returns mid-hold.
+    assert(r.c.retry==Retry::Blocked);
+    r.t.powered=false;
+    ready();hold();r.tick(2000,true);
+    assert(r.c.retry==Retry::Release && r.c.phase==Phase::Fault);
+    r.t.din=true;r.tick();r.t.din=false; // Bad line during release.
+    ready();r.t.ms=UINT32_MAX-800;hold();r.tick(2000,true);r.tick(100,true);
+    assert(!r.t.clocks && r.c.phase==Phase::Fault && r.c.retry==Retry::Release);
+    r.tick(1);assert(r.c.phase==Phase::Fault);
+    r.tick(40);
+    assert(r.c.phase==Phase::Waiting && r.c.muted && r.c.error==Error::None);
+    assert(!r.t.clocks && !r.c.pulses && r.c.syncCount==0 && r.c.level==bootLimit);
+    assert(r.c.radioEpoch!=epoch && r.c.lan && r.c.home() && r.c.remote && !r.c.approved);
+    r.t.powered=true;r.boot();
+    assert(r.c.muted && r.c.pulses==16);
+  }
+  for(Error err:{Error::Pins,Error::Pulse,Error::Task}) {
+    Rig r;
+    r.c.stop(err); r.t.powered=false;
+    r.tick();r.tick(1500);r.tick(1,true);r.tick(40,true);r.tick(3000,true);r.tick();r.tick(40);
+    assert(r.c.phase==Phase::Fault && r.c.error==err && !r.t.samples && !r.t.clocks);
+  }
+  puts("Atomic CS edge, GPIO truth table, fault lockout, guarded retry and muted resync OK");
+}
+
 int main() {
+  testLink();
   testRelayProbe();
   testTurning();
+  Rig phone;
+  phone.c.start(153); phone.boot();
+  phone.c.remote=true;
+  auto phoneCmd=[&](Op op,int value=0) {
+    assert(phone.c.apply({op,value,phone.c.revision},phone.t.ms));
+  };
+  phoneCmd(Op::Set,95); phone.drain();
+  assert(phone.c.ladder.at(255));
+  phoneCmd(Op::Unmute); phone.drain();
+  assert(phone.c.ladder.at(95));
+  phoneCmd(Op::Dim); phone.drain();
+  assert(phone.c.ladder.at(135) && phone.c.level==95);
+  phoneCmd(Op::Restore); phone.tick(40);
+  phoneCmd(Op::Mute); phone.drain();
+  assert(phone.c.ladder.at(255));
+  phoneCmd(Op::Recall,1); phoneCmd(Op::Unmute); phone.drain();
+  assert(phone.c.ladder.at(90));
   exhaust();
   assert(atBoot(0)==80 && atBoot(79)==80 && atBoot(80)==80 && atBoot(127)==127);
   assert(atBoot(256)==100 && atBoot(255)==255);

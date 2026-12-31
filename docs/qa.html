@@ -2,12 +2,12 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KG V2 · Bench record</title>
+<title>Attenuator V2 · Bench record</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:990px;padding:32px 20px 72px;background:#f6f7f5;color:#1c3036;font:16px/1.5 system-ui,sans-serif}header{border-top:5px solid #08736c;padding-top:18px}small,output{color:#08645d;font-weight:700}h1,h2{letter-spacing:-.035em;margin:8px 0}h2{margin-top:32px}p{max-width:76ch;margin:6px 0 16px}nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav output{margin-right:auto}button,input,select,textarea{font:inherit;border:1px solid #b2c1bf;border-radius:6px;background:white;color:inherit;padding:6px}input,textarea{width:100%}button{cursor:pointer;padding:8px 14px}button:first-of-type{background:#105d58;color:white}table{width:100%;border-spacing:0;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:7px 10px;border-bottom:1px solid #dce4e2;text-align:left}th{background:#e4ece9;font-weight:620}td{background:white}tr[data-state=pass] td{background:#e3f4ed}tr[data-state=check] td{background:#fff0e2}td:last-child{min-width:190px;white-space:normal}td input{min-width:74px}section{overflow:auto}aside{padding:14px 16px;background:#fff2df;border-left:4px solid #c16625;margin:18px 0}label{display:block;margin:12px 0}label input{margin-top:5px}textarea{min-height:100px}strong{font-weight:650}#dc td:last-child{min-width:80px}
 @media print{body{font-size:11px;padding:0;background:white}button{display:none}section{overflow:visible}table{font-size:11px}td,th,select,input{padding:3px}tr{break-inside:avoid}h2{break-after:avoid}#levels{break-before:page}textarea{field-sizing:content}input,select,textarea{border:none;appearance:none}}
 </style>
-<header><small>KG DIGITAL ATTENUATOR V2 &nbsp; / &nbsp; MD50ET &nbsp; / &nbsp; v1.1 BETA</small>
+<header><small>DIGITAL ATTENUATOR V2 &nbsp; / &nbsp; MD50ET &nbsp; / &nbsp; v1.5.5 BETA</small>
 <h1>Bench record</h1>
 <p>Manual results only. This page stays offline and cannot read or operate the controller. Save a copy to keep your entries after closing the page.</p></header>
 <nav><output id="progress" aria-live="polite"></output><button id="save">Save filled HTML</button><button id="print">Print / PDF</button></nav>
@@ -66,7 +66,7 @@ el('save').onclick=()=>{
   el('notes').textContent=el('notes').value;
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['<!doctype html>\n',document.documentElement.outerHTML],{type:'text/html;charset=utf-8'}));
-  a.download='KG-V2-'+Date.now()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  a.download='Attenuator-V2-'+Date.now()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 </script>
 </html>

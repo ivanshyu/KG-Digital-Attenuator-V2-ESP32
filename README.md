@@ -1,8 +1,16 @@
-# KG Digital Attenuator V2 · ESP32-S3
+# Digital Attenuator V2 · ESP32-S3
 
 A rotary volume controller for Kevin Gilmore’s **four-channel V2 relay attenuator**. A VieweSmart MD50ET combines the encoder, push button, ESP32-S3 and round AMOLED display. Four wires connect it to the attenuator. Two resistors bias chip select.
 
-**v1.1 beta · Bench use.** I tested relay switching and spot-checked DC attenuation on one build. The displays below are LVGL renders. Audio switching transients, power faults and long-term driver margins still need bench work.
+**[Viewe v1.5.5 Beta](https://github.com/ivanshyu/KG-Digital-Attenuator-V2-ESP32/releases/tag/v1.5.5-beta)** · [Install](docs/build.md) · [Pair a phone](docs/remote.md#pair-a-phone) · [Bench results](docs/verification.md)
+
+The controller now reads all three control lines together at startup. If the dial stops with ERR 3, [recover with the knob](#link-stop-recovery-wi-fi-155) after switching off V2. The firmware includes the browser remote. No phone app is required.
+
+Use Direct for setup, Home Wi-Fi for everyday control, or Off for local operation. Wi-Fi starts off on first use. The dial remembers Home after setup and starts muted on every boot.
+
+Open [volume.local](http://volume.local/) on the same private network or scan the IP QR on the dial. The phone browser and the optional iOS and Android apps share one physical pairing slot. See the [setup and recovery guide](docs/remote.md#pair-a-phone).
+
+Earlier firmware was used for relay and DC spot checks on one build. The images below are LVGL renders. Repeat the bench checks before using the new controls with audio. Switching transients, power faults and long-term driver margins still need bench work.
 
 | Volume | Mute |
 |:---:|:---:|
@@ -50,11 +58,34 @@ Connect **4.75 kΩ** from V2 `+5` to `CS*` and **6.98 kΩ** from `CS*` to contro
 3. In volume mode, wait for `SYNC` and then `MUTE`. A short sequence of relay clicks is expected. Turn the knob while muted to choose a quiet level. Short-press to apply it.
 4. Turn V2 off first. Let it discharge before removing USB. Disconnect V2 before flashing or resetting the Viewe. If you see `STOP`, sustained current limiting or repeated unexpected switching, switch V2 off and investigate.
 
-## Using the knob
+### Link stop recovery (Wi-Fi 1.5.5)
 
-Clockwise raises volume. The first two detents move 0.5 dB each. Sustained turns reach 1 dB per detent after two intervals of 110 ms or less, then 2 dB after four intervals of 60 ms or less. Reversing or pausing for more than 110 ms restores fine control. Turning up from −10 dB to 0 dB always uses 0.5 dB steps.
+If the screen shows **STOP / ERR 3**, switch off V2 and let it discharge. Keep the amplifier disconnected. Check the wiring before trying again. Leave the Viewe running for recovery if no wiring changes are needed. Power down both boards before changing any connections.
 
-The title stays at **VOLUME** while adjusting. The display shows the selected nominal level. A short press toggles **MUTE**, implemented as code 255 (−127.5 dB nominal). You can change the recall level while muted. The first preset is −50 dB. A settled, unmuted change is saved after five seconds of inactivity. On restart the recalled level is capped at −40 dB. The screen dims after one minute.
+1. With V2 off, release the physical knob. Wait for **Hold knob 2s**.
+2. Hold the knob without turning until **Release knob**, then release. Expect **WAIT V2**. No pulse is sent by this gesture.
+3. Only then power V2 back on. Check for **SYNC** and **MUTE**. If the fault recurs, leave V2 off and inspect the control wiring.
+
+The prompt checks for low logic levels on CS, SCLK and DIN. It cannot verify the supply voltage. Other stop codes stay locked.
+
+## Using the controller
+
+Clockwise raises volume. **Short-press** to mute or recall. Turn while muted to choose the recall level. Mute requests code 255 (−127.5 dB nominal). Always check the indicated level before unmuting.
+
+| From the main display | Action |
+|---|---|
+| Hold the knob for 0.8 s or tap the bottom | Settings, including maximum volume and startup level |
+| Swipe down | Toggle Dim (20 dB extra attenuation) |
+| Swipe up | Select a preset. Click to recall or hold to overwrite |
+| Swipe left or right | Cycle themes |
+| Double-tap the center | Blank the screen |
+| Hold the screen for 0.8 s and release | Open phone pairing |
+
+| Analog | Vintage | Minimal | Technical |
+|:---:|:---:|:---:|:---:|
+| ![Pointer scale](docs/images/theme1.png) | ![Amber dial](docs/images/theme2.png) | ![Large numerals](docs/images/theme3.png) | ![Commanded relay bits](docs/images/theme4.png) |
+
+Classic appears at the top of this page. Stealth uses the Minimal layout and blanks after five seconds. See [all settings, presets and phone controls](docs/remote.md).
 
 ## Credits and scope
 

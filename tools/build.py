@@ -14,7 +14,7 @@ MODES = ("volume", "stages", "relays")
 def stage(mode, lvgl):
     src = ROOT / "firmware"
     app = src / ("volume" if mode == "volume" else "diagnostics")
-    sketch = ROOT / "build" / mode / ("kg_" + mode)
+    sketch = ROOT / "build" / mode / ("dial_" + mode)
     sketch.mkdir(parents=True, exist_ok=True)
     for folder in (src / "common", app):
         for file in folder.iterdir():
@@ -26,6 +26,12 @@ def stage(mode, lvgl):
         if not (lvgl / "scripts/built_in_font/Montserrat-Medium.ttf").is_file():
             raise SystemExit("Specify --lvgl with the LVGL 8.4.0 source directory. See docs/build.md.")
         generate(lvgl, sketch)
+        html = (app / "remote.html").read_text(encoding="utf-8")
+        if ')DIALWEB"' in html:
+            raise SystemExit("Reserved raw-string delimiter in remote.html")
+        (sketch / "web_page.h").write_text(
+            '#pragma once\nstatic const char webPage[] = R"DIALWEB(' + html + ')DIALWEB";\n',
+            encoding="utf-8")
     else:
         flag = "constexpr bool stageMode = true;"
         if code.count(flag) != 1 or "constexpr bool linkMode = true;" not in code:

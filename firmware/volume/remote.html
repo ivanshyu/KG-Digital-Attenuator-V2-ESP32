@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1319">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Volume Remote</title>
+<style>
+:root{color-scheme:dark;--mint:#79ead0;--muted:#a4b4bc;--line:#24333b;--panel:#172229;--gold:#ffc685}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:#0b1217;color:#f4f6f7;font:16px/1.42 system-ui,-apple-system,sans-serif;margin:0;-webkit-tap-highlight-color:transparent}
+main{max-width:510px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom))}
+header,footer,.row,.ends{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid var(--line);padding-bottom:15px}
+.brand{font-size:12px;font-weight:660;letter-spacing:1.2px}
+.brand b{color:var(--mint);font-weight:500}
+#link{font-size:13px;color:var(--muted)}
+#link:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px}
+#link.live{color:var(--mint)}
+button,select{font:inherit;cursor:pointer;background:var(--panel);color:inherit;border:1px solid #293941;border-radius:15px;min-height:50px;touch-action:manipulation;font-variant-numeric:tabular-nums}
+button{flex:1;padding:10px 5px;font-weight:580;transition:background .15s;user-select:none;-webkit-user-select:none}
+button:active{background:#294953}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint)}
+button:disabled,input:disabled,select:disabled{opacity:.43;cursor:auto}
+.accent{background:var(--mint);border-color:transparent;color:#06211f}
+.accent:active{background:#58c9af}
+#pair{padding:13vh 7px 24px}
+h1{font-size:35px;line-height:1.15;letter-spacing:-1px;font-weight:550;margin:15px 0}
+p{color:var(--muted)}
+#number{color:var(--mint);font-size:44px;letter-spacing:7px}
+#connect{width:100%;margin:15px 0}
+#dial{width:min(100%,370px);position:relative;aspect-ratio:340/222;margin:6px auto 0;display:flex;align-items:center;justify-content:end;flex-direction:column;--tone:var(--mint)}
+#dial.quiet{--tone:var(--gold)}
+#meter{position:absolute;inset:0;pointer-events:none;width:100%}
+#progress{stroke:var(--tone);stroke-linecap:round;transition:stroke-dasharray .12s linear}
+#mode,h2,.eyebrow{color:var(--tone,var(--mint));letter-spacing:2.5px;text-transform:uppercase;font-size:12px;font-weight:650}
+#reading{font-size:clamp(50px,15vw,74px);line-height:1.23;font-weight:420;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.unit{color:var(--muted);font-size:16px}
+#note{font-size:13px;color:var(--muted);text-align:center;margin:12px 0 0;min-height:20px}
+input{display:block;width:100%;margin:0;accent-color:var(--mint);height:44px}
+.ends{font-size:12px;color:var(--muted);margin:-5px 0 15px}
+.actions{margin-top:10px}
+.actions button{min-height:56px}
+#mute{position:relative;overflow:hidden}
+#mute[aria-pressed=true],#dim[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2c2724}
+#mute.holding:after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--gold);transform-origin:left;animation:hold .85s linear}
+@keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+h2{color:var(--muted);margin:24px 0 11px}
+#memory button{padding:8px 0 11px}
+#memory small{display:block;font-size:11px;letter-spacing:2px;margin-bottom:3px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding-top:15px;margin-top:22px;font-size:15px}
+select{padding:6px 12px;min-height:44px}
+#notice{color:var(--gold);margin:10px 0 0;text-align:center;font-size:14px}
+dialog{max-width:min(88vw,390px);padding:22px;border:1px solid #384750;border-radius:22px;background:#142029}
+dialog::backdrop{background:#000b}
+@media(max-height:720px){#dial{max-width:275px}#reading{font-size:50px}h2{margin-top:16px}}
+#setup{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+#setup h2{font-size:23px;color:var(--mint);margin:0;letter-spacing:-.5px;text-transform:none}
+#setup #gate{color:var(--gold)}
+#setup #gate:empty{display:none}
+#setup input,#setup select{font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;min-width:0;margin:5px 0 14px}
+#setup label,#setup p{font-size:14px;color:#bed0d7}
+#setup button{width:100%;margin:6px 0}
+#networkNote{color:var(--gold)}
+#rememberRow{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--mint);font-size:15px}
+#remember{width:21px;height:21px;margin:0}
+#machine{display:flex;align-items:center;min-width:0;gap:10px;flex:1}
+#machineName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#rename{flex:none;min-height:44px;padding:0 4px;color:var(--mint);font-size:13px;background:none;border:none}
+#nameDialog{width:min(88vw,390px);color:inherit}
+#nameInput{margin:14px 0 6px;border:1px solid #46616e;border-radius:10px;padding:10px;font:inherit;background:#0b1217}
+#nameHint{font-size:14px;margin:8px 0 20px}
+#nameHint.error{color:var(--gold)}
+#link{white-space:nowrap}
+</style>
+<main>
+<header><div class="brand" id="brand">VOLUME <b>/</b> REMOTE</div>
+<div id="machine" hidden><bdi id="machineName"></bdi><button id="rename">Rename</button></div><span id="link">Connecting</span></header>
+<section id="pair">
+<div class="eyebrow">V2 &nbsp; / &nbsp; Local remote</div>
+<h1 id="intro">Pair your phone</h1>
+<div id="number"></div>
+<p id="explain">Hold the Viewe screen to open pairing. Keep the QR screen open. Use the same home network or join the Direct network shown on the dial.</p>
+<label id="rememberRow" hidden><input id="remember" type="checkbox" checked> Remember this device</label>
+<button id="connect" class="accent" disabled>Pair with Viewe</button>
+</section>
+<section id="controls" hidden>
+<div id="dial">
+<svg id="meter" viewBox="0 0 340 222" aria-hidden="true">
+<g id="marks"></g>
+<path d="M29 202 A145 145 0 1 1 311 202" stroke="#22343c" stroke-width="5" fill="none"/>
+<path id="progress" d="M29 202 A145 145 0 1 1 311 202" pathLength="100" stroke-width="5" fill="none"/>
+</svg>
+<div id="mode">Volume</div>
+<output id="reading">—</output>
+<div class="unit">dB</div>
+<p id="note"></p>
+</div>
+<input id="volume" type="range" min="-255" max="0" step="1" aria-label="Preset volume">
+<div class="ends"><span>−127.5 dB</span><span id="ceiling"></span></div>
+<div class="row" id="steps">
+<button data-d="-10">−5</button><button data-d="-1">−0.5</button>
+<button data-d="1">+0.5</button><button data-d="10">+5</button>
+</div>
+<div class="row actions"><button id="dim">Dim −20</button><button id="mute" class="accent">Mute</button></div>
+<h2>Presets</h2>
+<div class="row" id="memory"><button></button><button></button><button></button></div>
+<footer><label for="theme">Dial theme</label><select id="theme"><option>Classic</option><option>Analog</option><option>Vintage</option><option>Minimal</option><option>Technical</option><option>Stealth</option></select></footer>
+</section>
+<section hidden id="setup">
+<h2>Set up Home Wi-Fi</h2>
+<p>Keep this tab open. Choose a private 2.4 GHz network or type its name below.</p>
+<p id="gate" role="status"></p>
+<button id="scan">Find networks</button>
+<select hidden id="nearby" aria-label="Nearby networks"></select>
+<label>Network name<input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32"></label>
+<label>Password<input id="password" type="password" autocomplete="new-password" maxlength="63"></label>
+<p>Saving replaces the stored network and closes Direct.</p>
+<button class="accent" id="join">Save and join</button>
+<p id="networkNote" role="status"></p>
+</section>
+<section id="joining" hidden><h1>Check the dial</h1><p id="outcome"></p>
+<p>Join the same Wi-Fi on your phone. Scan the new QR on Viewe or open <strong>http://volume.local/</strong> and pair again. Hold the screen to reopen pairing.</p>
+<p>If joining fails, choose Settings → Wi-Fi remote → Direct and try again.</p></section>
+<p id="notice" role="status"></p>
+<dialog id="nameDialog" aria-labelledby="nameLabel">
+<form id="nameForm">
+  <label class="eyebrow" id="nameLabel" for="nameInput">Rename this Viewe</label>
+  <input id="nameInput" autocomplete="off" spellcheck="false" dir="auto" aria-describedby="nameHint">
+  <p id="nameHint" role="status"></p>
+  <div class="row"><button type="button" id="nameCancel">Cancel</button><button id="nameSave" class="accent">Save</button></div>
+</form>
+</dialog>
+<dialog id="confirm"><div class="eyebrow">Confirm level</div><p id="question"></p><div class="row"><button id="cancel">Cancel</button><button id="accept" class="accent">Apply</button></div></dialog>
+</main>
+<script>
+/*! @noble/curves 1.9.7 and @noble/hashes 1.8.0
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.*/
+var VolumeSigner=(()=>{var ee=Object.defineProperty;var yn=Object.getOwnPropertyDescriptor;var Bn=Object.getOwnPropertyNames;var En=Object.prototype.hasOwnProperty;var vn=(t,e)=>{for(var r in e)ee(t,r,{get:e[r],enumerable:!0})},Sn=(t,e,r,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of Bn(e))!En.call(t,o)&&o!==r&&ee(t,o,{get:()=>e[o],enumerable:!(n=yn(e,o))||n.enumerable});return t};var An=t=>Sn(ee({},"__esModule",{value:!0}),t);var er={};vn(er,{generate:()=>Fn,proof:()=>tr,pub:()=>wn});var xt=typeof globalThis=="object"&&"crypto"in globalThis?globalThis.crypto:void 0;function pt(t){return t instanceof Uint8Array||ArrayBuffer.isView(t)&&t.constructor.name==="Uint8Array"}function It(t){if(!Number.isSafeInteger(t)||t<0)throw new Error("positive integer expected, got "+t)}function z(t,...e){if(!pt(t))throw new Error("Uint8Array expected");if(e.length>0&&!e.includes(t.length))throw new Error("Uint8Array expected of length "+e+", got length="+t.length)}function Dt(t){if(typeof t!="function"||typeof t.create!="function")throw new Error("Hash should be wrapped by utils.createHasher");It(t.outputLen),It(t.blockLen)}function vt(t,e=!0){if(t.destroyed)throw new Error("Hash instance has been destroyed");if(e&&t.finished)throw new Error("Hash#digest() has already been called")}function Ae(t,e){z(t);let r=e.outputLen;if(t.length<r)throw new Error("digestInto() expects output buffer of length at least "+r)}function ot(...t){for(let e=0;e<t.length;e++)t[e].fill(0)}function Zt(t){return new DataView(t.buffer,t.byteOffset,t.byteLength)}function $(t,e){return t<<32-e|t>>>e}var _e=typeof Uint8Array.from([]).toHex=="function"&&typeof Uint8Array.fromHex=="function",_n=Array.from({length:256},(t,e)=>e.toString(16).padStart(2,"0"));function X(t){if(z(t),_e)return t.toHex();let e="";for(let r=0;r<t.length;r++)e+=_n[t[r]];return e}var rt={_0:48,_9:57,A:65,F:70,a:97,f:102};function Se(t){if(t>=rt._0&&t<=rt._9)return t-rt._0;if(t>=rt.A&&t<=rt.F)return t-(rt.A-10);if(t>=rt.a&&t<=rt.f)return t-(rt.a-10)}function gt(t){if(typeof t!="string")throw new Error("hex string expected, got "+typeof t);if(_e)return Uint8Array.fromHex(t);let e=t.length,r=e/2;if(e%2)throw new Error("hex string expected, got unpadded hex of length "+e);let n=new Uint8Array(r);for(let o=0,s=0;o<r;o++,s+=2){let i=Se(t.charCodeAt(s)),f=Se(t.charCodeAt(s+1));if(i===void 0||f===void 0){let a=t[s]+t[s+1];throw new Error('hex string expected, got non-hex character "'+a+'" at index '+s)}n[o]=i*16+f}return n}function kt(t){if(typeof t!="string")throw new Error("string expected");return new Uint8Array(new TextEncoder().encode(t))}function Ot(t){return typeof t=="string"&&(t=kt(t)),z(t),t}function Q(...t){let e=0;for(let n=0;n<t.length;n++){let o=t[n];z(o),e+=o.length}let r=new Uint8Array(e);for(let n=0,o=0;n<t.length;n++){let s=t[n];r.set(s,o),o+=s.length}return r}var Et=class{};function Mt(t){let e=n=>t().update(Ot(n)).digest(),r=t();return e.outputLen=r.outputLen,e.blockLen=r.blockLen,e.create=()=>t(),e}function jt(t=32){if(xt&&typeof xt.getRandomValues=="function")return xt.getRandomValues(new Uint8Array(t));if(xt&&typeof xt.randomBytes=="function")return Uint8Array.from(xt.randomBytes(t));throw new Error("crypto.getRandomValues must be defined")}function Hn(t,e,r,n){if(typeof t.setBigUint64=="function")return t.setBigUint64(e,r,n);let o=BigInt(32),s=BigInt(4294967295),i=Number(r>>o&s),f=Number(r&s),a=n?4:0,b=n?0:4;t.setUint32(e+a,i,n),t.setUint32(e+b,f,n)}function He(t,e,r){return t&e^~t&r}function Ie(t,e,r){return t&e^t&r^e&r}var Ut=class extends Et{constructor(e,r,n,o){super(),this.finished=!1,this.length=0,this.pos=0,this.destroyed=!1,this.blockLen=e,this.outputLen=r,this.padOffset=n,this.isLE=o,this.buffer=new Uint8Array(e),this.view=Zt(this.buffer)}update(e){vt(this),e=Ot(e),z(e);let{view:r,buffer:n,blockLen:o}=this,s=e.length;for(let i=0;i<s;){let f=Math.min(o-this.pos,s-i);if(f===o){let a=Zt(e);for(;o<=s-i;i+=o)this.process(a,i);continue}n.set(e.subarray(i,i+f),this.pos),this.pos+=f,i+=f,this.pos===o&&(this.process(r,0),this.pos=0)}return this.length+=e.length,this.roundClean(),this}digestInto(e){vt(this),Ae(e,this),this.finished=!0;let{buffer:r,view:n,blockLen:o,isLE:s}=this,{pos:i}=this;r[i++]=128,ot(this.buffer.subarray(i)),this.padOffset>o-i&&(this.process(n,0),i=0);for(let x=i;x<o;x++)r[x]=0;Hn(n,o-8,BigInt(this.length*8),s),this.process(n,0);let f=Zt(e),a=this.outputLen;if(a%4)throw new Error("_sha2: outputLen should be aligned to 32bit");let b=a/4,g=this.get();if(b>g.length)throw new Error("_sha2: outputLen bigger than state");for(let x=0;x<b;x++)f.setUint32(4*x,g[x],s)}digest(){let{buffer:e,outputLen:r}=this;this.digestInto(e);let n=e.slice(0,r);return this.destroy(),n}_cloneInto(e){e||(e=new this.constructor),e.set(...this.get());let{blockLen:r,buffer:n,length:o,finished:s,destroyed:i,pos:f}=this;return e.destroyed=i,e.finished=s,e.length=o,e.pos=f,o%r&&e.buffer.set(n),e}clone(){return this._cloneInto()}},st=Uint32Array.from([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]);var V=Uint32Array.from([3418070365,3238371032,1654270250,914150663,2438529370,812702999,355462360,4144912697,1731405415,4290775857,2394180231,1750603025,3675008525,1694076839,1203062813,3204075428]),D=Uint32Array.from([1779033703,4089235720,3144134277,2227873595,1013904242,4271175723,2773480762,1595750129,1359893119,2917565137,2600822924,725511199,528734635,4215389547,1541459225,327033209]);var Gt=BigInt(4294967295),Oe=BigInt(32);function In(t,e=!1){return e?{h:Number(t&Gt),l:Number(t>>Oe&Gt)}:{h:Number(t>>Oe&Gt)|0,l:Number(t&Gt)|0}}function Ue(t,e=!1){let r=t.length,n=new Uint32Array(r),o=new Uint32Array(r);for(let s=0;s<r;s++){let{h:i,l:f}=In(t[s],e);[n[s],o[s]]=[i,f]}return[n,o]}var ne=(t,e,r)=>t>>>r,re=(t,e,r)=>t<<32-r|e>>>r,mt=(t,e,r)=>t>>>r|e<<32-r,wt=(t,e,r)=>t<<32-r|e>>>r,Lt=(t,e,r)=>t<<64-r|e>>>r-32,Rt=(t,e,r)=>t>>>r-32|e<<64-r;function F(t,e,r,n){let o=(e>>>0)+(n>>>0);return{h:t+r+(o/2**32|0)|0,l:o|0}}var Le=(t,e,r)=>(t>>>0)+(e>>>0)+(r>>>0),Re=(t,e,r,n)=>e+r+n+(t/2**32|0)|0,qe=(t,e,r,n)=>(t>>>0)+(e>>>0)+(r>>>0)+(n>>>0),Te=(t,e,r,n,o)=>e+r+n+o+(t/2**32|0)|0,Ne=(t,e,r,n,o)=>(t>>>0)+(e>>>0)+(r>>>0)+(n>>>0)+(o>>>0),Ce=(t,e,r,n,o,s)=>e+r+n+o+s+(t/2**32|0)|0;var Un=Uint32Array.from([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]),at=new Uint32Array(64),oe=class extends Ut{constructor(e=32){super(64,e,8,!1),this.A=st[0]|0,this.B=st[1]|0,this.C=st[2]|0,this.D=st[3]|0,this.E=st[4]|0,this.F=st[5]|0,this.G=st[6]|0,this.H=st[7]|0}get(){let{A:e,B:r,C:n,D:o,E:s,F:i,G:f,H:a}=this;return[e,r,n,o,s,i,f,a]}set(e,r,n,o,s,i,f,a){this.A=e|0,this.B=r|0,this.C=n|0,this.D=o|0,this.E=s|0,this.F=i|0,this.G=f|0,this.H=a|0}process(e,r){for(let x=0;x<16;x++,r+=4)at[x]=e.getUint32(r,!1);for(let x=16;x<64;x++){let c=at[x-15],l=at[x-2],m=$(c,7)^$(c,18)^c>>>3,y=$(l,17)^$(l,19)^l>>>10;at[x]=y+at[x-7]+m+at[x-16]|0}let{A:n,B:o,C:s,D:i,E:f,F:a,G:b,H:g}=this;for(let x=0;x<64;x++){let c=$(f,6)^$(f,11)^$(f,25),l=g+c+He(f,a,b)+Un[x]+at[x]|0,y=($(n,2)^$(n,13)^$(n,22))+Ie(n,o,s)|0;g=b,b=a,a=f,f=i+l|0,i=s,s=o,o=n,n=l+y|0}n=n+this.A|0,o=o+this.B|0,s=s+this.C|0,i=i+this.D|0,f=f+this.E|0,a=a+this.F|0,b=b+this.G|0,g=g+this.H|0,this.set(n,o,s,i,f,a,b,g)}roundClean(){ot(at)}destroy(){this.set(0,0,0,0,0,0,0,0),ot(this.buffer)}};var Ve=Ue(["0x428a2f98d728ae22","0x7137449123ef65cd","0xb5c0fbcfec4d3b2f","0xe9b5dba58189dbbc","0x3956c25bf348b538","0x59f111f1b605d019","0x923f82a4af194f9b","0xab1c5ed5da6d8118","0xd807aa98a3030242","0x12835b0145706fbe","0x243185be4ee4b28c","0x550c7dc3d5ffb4e2","0x72be5d74f27b896f","0x80deb1fe3b1696b1","0x9bdc06a725c71235","0xc19bf174cf692694","0xe49b69c19ef14ad2","0xefbe4786384f25e3","0x0fc19dc68b8cd5b5","0x240ca1cc77ac9c65","0x2de92c6f592b0275","0x4a7484aa6ea6e483","0x5cb0a9dcbd41fbd4","0x76f988da831153b5","0x983e5152ee66dfab","0xa831c66d2db43210","0xb00327c898fb213f","0xbf597fc7beef0ee4","0xc6e00bf33da88fc2","0xd5a79147930aa725","0x06ca6351e003826f","0x142929670a0e6e70","0x27b70a8546d22ffc","0x2e1b21385c26c926","0x4d2c6dfc5ac42aed","0x53380d139d95b3df","0x650a73548baf63de","0x766a0abb3c77b2a8","0x81c2c92e47edaee6","0x92722c851482353b","0xa2bfe8a14cf10364","0xa81a664bbc423001","0xc24b8b70d0f89791","0xc76c51a30654be30","0xd192e819d6ef5218","0xd69906245565a910","0xf40e35855771202a","0x106aa07032bbd1b8","0x19a4c116b8d2d0c8","0x1e376c085141ab53","0x2748774cdf8eeb99","0x34b0bcb5e19b48a8","0x391c0cb3c5c95a63","0x4ed8aa4ae3418acb","0x5b9cca4f7763e373","0x682e6ff3d6b2b8a3","0x748f82ee5defb2fc","0x78a5636f43172f60","0x84c87814a1f0ab72","0x8cc702081a6439ec","0x90befffa23631e28","0xa4506cebde82bde9","0xbef9a3f7b2c67915","0xc67178f2e372532b","0xca273eceea26619c","0xd186b8c721c0c207","0xeada7dd6cde0eb1e","0xf57d4f7fee6ed178","0x06f067aa72176fba","0x0a637dc5a2c898a6","0x113f9804bef90dae","0x1b710b35131c471b","0x28db77f523047d84","0x32caab7b40c72493","0x3c9ebe0a15c9bebc","0x431d67c49c100d4c","0x4cc5d4becb3e42b6","0x597f299cfc657e2a","0x5fcb6fab3ad6faec","0x6c44198c4a475817"].map(t=>BigInt(t))),Ln=Ve[0],Rn=Ve[1],ut=new Uint32Array(80),lt=new Uint32Array(80),Kt=class extends Ut{constructor(e=64){super(128,e,16,!1),this.Ah=D[0]|0,this.Al=D[1]|0,this.Bh=D[2]|0,this.Bl=D[3]|0,this.Ch=D[4]|0,this.Cl=D[5]|0,this.Dh=D[6]|0,this.Dl=D[7]|0,this.Eh=D[8]|0,this.El=D[9]|0,this.Fh=D[10]|0,this.Fl=D[11]|0,this.Gh=D[12]|0,this.Gl=D[13]|0,this.Hh=D[14]|0,this.Hl=D[15]|0}get(){let{Ah:e,Al:r,Bh:n,Bl:o,Ch:s,Cl:i,Dh:f,Dl:a,Eh:b,El:g,Fh:x,Fl:c,Gh:l,Gl:m,Hh:y,Hl:I}=this;return[e,r,n,o,s,i,f,a,b,g,x,c,l,m,y,I]}set(e,r,n,o,s,i,f,a,b,g,x,c,l,m,y,I){this.Ah=e|0,this.Al=r|0,this.Bh=n|0,this.Bl=o|0,this.Ch=s|0,this.Cl=i|0,this.Dh=f|0,this.Dl=a|0,this.Eh=b|0,this.El=g|0,this.Fh=x|0,this.Fl=c|0,this.Gh=l|0,this.Gl=m|0,this.Hh=y|0,this.Hl=I|0}process(e,r){for(let A=0;A<16;A++,r+=4)ut[A]=e.getUint32(r),lt[A]=e.getUint32(r+=4);for(let A=16;A<80;A++){let K=ut[A-15]|0,G=lt[A-15]|0,bt=mt(K,G,1)^mt(K,G,8)^ne(K,G,7),ct=wt(K,G,1)^wt(K,G,8)^re(K,G,7),Z=ut[A-2]|0,_=lt[A-2]|0,nt=mt(Z,_,19)^Lt(Z,_,61)^ne(Z,_,6),P=wt(Z,_,19)^Rt(Z,_,61)^re(Z,_,6),O=qe(ct,P,lt[A-7],lt[A-16]),h=Te(O,bt,nt,ut[A-7],ut[A-16]);ut[A]=h|0,lt[A]=O|0}let{Ah:n,Al:o,Bh:s,Bl:i,Ch:f,Cl:a,Dh:b,Dl:g,Eh:x,El:c,Fh:l,Fl:m,Gh:y,Gl:I,Hh:R,Hl:et}=this;for(let A=0;A<80;A++){let K=mt(x,c,14)^mt(x,c,18)^Lt(x,c,41),G=wt(x,c,14)^wt(x,c,18)^Rt(x,c,41),bt=x&l^~x&y,ct=c&m^~c&I,Z=Ne(et,G,ct,Rn[A],lt[A]),_=Ce(Z,R,K,bt,Ln[A],ut[A]),nt=Z|0,P=mt(n,o,28)^Lt(n,o,34)^Lt(n,o,39),O=wt(n,o,28)^Rt(n,o,34)^Rt(n,o,39),h=n&s^n&f^s&f,d=o&i^o&a^i&a;R=y|0,et=I|0,y=l|0,I=m|0,l=x|0,m=c|0,{h:x,l:c}=F(b|0,g|0,_|0,nt|0),b=f|0,g=a|0,f=s|0,a=i|0,s=n|0,i=o|0;let u=Le(nt,O,d);n=Re(u,_,P,h),o=u|0}({h:n,l:o}=F(this.Ah|0,this.Al|0,n|0,o|0)),{h:s,l:i}=F(this.Bh|0,this.Bl|0,s|0,i|0),{h:f,l:a}=F(this.Ch|0,this.Cl|0,f|0,a|0),{h:b,l:g}=F(this.Dh|0,this.Dl|0,b|0,g|0),{h:x,l:c}=F(this.Eh|0,this.El|0,x|0,c|0),{h:l,l:m}=F(this.Fh|0,this.Fl|0,l|0,m|0),{h:y,l:I}=F(this.Gh|0,this.Gl|0,y|0,I|0),{h:R,l:et}=F(this.Hh|0,this.Hl|0,R|0,et|0),this.set(n,o,s,i,f,a,b,g,x,c,l,m,y,I,R,et)}roundClean(){ot(ut,lt)}destroy(){ot(this.buffer),this.set(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0)}},se=class extends Kt{constructor(){super(48),this.Ah=V[0]|0,this.Al=V[1]|0,this.Bh=V[2]|0,this.Bl=V[3]|0,this.Ch=V[4]|0,this.Cl=V[5]|0,this.Dh=V[6]|0,this.Dl=V[7]|0,this.Eh=V[8]|0,this.El=V[9]|0,this.Fh=V[10]|0,this.Fl=V[11]|0,this.Gh=V[12]|0,this.Gl=V[13]|0,this.Hh=V[14]|0,this.Hl=V[15]|0}};var De=Mt(()=>new oe);var Ze=Mt(()=>new Kt),ke=Mt(()=>new se);var Yt=class extends Et{constructor(e,r){super(),this.finished=!1,this.destroyed=!1,Dt(e);let n=Ot(r);if(this.iHash=e.create(),typeof this.iHash.update!="function")throw new Error("Expected instance of class which extends utils.Hash");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let o=this.blockLen,s=new Uint8Array(o);s.set(n.length>o?e.create().update(n).digest():n);for(let i=0;i<s.length;i++)s[i]^=54;this.iHash.update(s),this.oHash=e.create();for(let i=0;i<s.length;i++)s[i]^=106;this.oHash.update(s),ot(s)}update(e){return vt(this),this.iHash.update(e),this}digestInto(e){vt(this),z(e,this.outputLen),this.finished=!0,this.iHash.digestInto(e),this.oHash.update(e),this.oHash.digestInto(e),this.destroy()}digest(){let e=new Uint8Array(this.oHash.outputLen);return this.digestInto(e),e}_cloneInto(e){e||(e=Object.create(Object.getPrototypeOf(this),{}));let{oHash:r,iHash:n,finished:o,destroyed:s,blockLen:i,outputLen:f}=this;return e=e,e.finished=o,e.destroyed=s,e.blockLen=i,e.outputLen=f,e.oHash=r._cloneInto(e.oHash),e.iHash=n._cloneInto(e.iHash),e}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},ie=(t,e,r)=>new Yt(t,e).update(r).digest();ie.create=(t,e)=>new Yt(t,e);var ae=BigInt(0),ce=BigInt(1);function qt(t,e=""){if(typeof t!="boolean"){let r=e&&`"${e}"`;throw new Error(r+"expected boolean, got type="+typeof t)}return t}function dt(t,e,r=""){let n=pt(t),o=t?.length,s=e!==void 0;if(!n||s&&o!==e){let i=r&&`"${r}" `,f=s?` of length ${e}`:"",a=n?`length=${o}`:`type=${typeof t}`;throw new Error(i+"expected Uint8Array"+f+", got "+a)}return t}function Tt(t){let e=t.toString(16);return e.length&1?"0"+e:e}function Me(t){if(typeof t!="string")throw new Error("hex string expected, got "+typeof t);return t===""?ae:BigInt("0x"+t)}function St(t){return Me(X(t))}function ue(t){return z(t),Me(X(Uint8Array.from(t).reverse()))}function Wt(t,e){return gt(t.toString(16).padStart(e*2,"0"))}function le(t,e){return Wt(t,e).reverse()}function M(t,e,r){let n;if(typeof e=="string")try{n=gt(e)}catch(s){throw new Error(t+" must be hex string or Uint8Array, cause: "+s)}else if(pt(e))n=Uint8Array.from(e);else throw new Error(t+" must be hex string or Uint8Array");let o=n.length;if(typeof r=="number"&&o!==r)throw new Error(t+" of length "+r+" expected, got "+o);return n}var fe=t=>typeof t=="bigint"&&ae<=t;function je(t,e,r){return fe(t)&&fe(e)&&fe(r)&&e<=t&&t<r}function Ge(t,e,r,n){if(!je(e,r,n))throw new Error("expected valid "+t+": "+r+" <= n < "+n+", got "+e)}function Xt(t){let e;for(e=0;t>ae;t>>=ce,e+=1);return e}var ht=t=>(ce<<BigInt(t))-ce;function Ke(t,e,r){if(typeof t!="number"||t<2)throw new Error("hashLen must be a number");if(typeof e!="number"||e<2)throw new Error("qByteLen must be a number");if(typeof r!="function")throw new Error("hmacFn must be a function");let n=l=>new Uint8Array(l),o=l=>Uint8Array.of(l),s=n(t),i=n(t),f=0,a=()=>{s.fill(1),i.fill(0),f=0},b=(...l)=>r(i,s,...l),g=(l=n(0))=>{i=b(o(0),l),s=b(),l.length!==0&&(i=b(o(1),l),s=b())},x=()=>{if(f++>=1e3)throw new Error("drbg: tried 1000 values");let l=0,m=[];for(;l<e;){s=b();let y=s.slice();m.push(y),l+=s.length}return Q(...m)};return(l,m)=>{a(),g(l);let y;for(;!(y=m(x()));)g();return a(),y}}function Nt(t,e,r={}){if(!t||typeof t!="object")throw new Error("expected valid options object");function n(o,s,i){let f=t[o];if(i&&f===void 0)return;let a=typeof f;if(a!==s||f===null)throw new Error(`param "${o}" is invalid: expected ${s}, got ${a}`)}Object.entries(e).forEach(([o,s])=>n(o,s,!1)),Object.entries(r).forEach(([o,s])=>n(o,s,!0))}function de(t){let e=new WeakMap;return(r,...n)=>{let o=e.get(r);if(o!==void 0)return o;let s=t(r,...n);return e.set(r,s),s}}var W=BigInt(0),j=BigInt(1),yt=BigInt(2),Xe=BigInt(3),Pe=BigInt(4),ze=BigInt(5),qn=BigInt(7),$e=BigInt(8),Tn=BigInt(9),Qe=BigInt(16);function J(t,e){let r=t%e;return r>=W?r:e+r}function Ye(t,e){if(t===W)throw new Error("invert: expected non-zero number");if(e<=W)throw new Error("invert: expected positive modulus, got "+e);let r=J(t,e),n=e,o=W,s=j,i=j,f=W;for(;r!==W;){let b=n/r,g=n%r,x=o-i*b,c=s-f*b;n=r,r=g,o=i,s=f,i=x,f=c}if(n!==j)throw new Error("invert: does not exist");return J(o,e)}function he(t,e,r){if(!t.eql(t.sqr(e),r))throw new Error("Cannot find square root")}function Je(t,e){let r=(t.ORDER+j)/Pe,n=t.pow(e,r);return he(t,n,e),n}function Nn(t,e){let r=(t.ORDER-ze)/$e,n=t.mul(e,yt),o=t.pow(n,r),s=t.mul(e,o),i=t.mul(t.mul(s,yt),o),f=t.mul(s,t.sub(i,t.ONE));return he(t,f,e),f}function Cn(t){let e=tt(t),r=Fe(t),n=r(e,e.neg(e.ONE)),o=r(e,n),s=r(e,e.neg(n)),i=(t+qn)/Qe;return(f,a)=>{let b=f.pow(a,i),g=f.mul(b,n),x=f.mul(b,o),c=f.mul(b,s),l=f.eql(f.sqr(g),a),m=f.eql(f.sqr(x),a);b=f.cmov(b,g,l),g=f.cmov(c,x,m);let y=f.eql(f.sqr(g),a),I=f.cmov(b,g,y);return he(f,I,a),I}}function Fe(t){if(t<Xe)throw new Error("sqrt is not defined for small field");let e=t-j,r=0;for(;e%yt===W;)e/=yt,r++;let n=yt,o=tt(t);for(;We(o,n)===1;)if(n++>1e3)throw new Error("Cannot find square root: probably non-prime P");if(r===1)return Je;let s=o.pow(n,e),i=(e+j)/yt;return function(a,b){if(a.is0(b))return b;if(We(a,b)!==1)throw new Error("Cannot find square root");let g=r,x=a.mul(a.ONE,s),c=a.pow(b,e),l=a.pow(b,i);for(;!a.eql(c,a.ONE);){if(a.is0(c))return a.ZERO;let m=1,y=a.sqr(c);for(;!a.eql(y,a.ONE);)if(m++,y=a.sqr(y),m===g)throw new Error("Cannot find square root");let I=j<<BigInt(g-m-1),R=a.pow(x,I);g=m,x=a.sqr(R),c=a.mul(c,x),l=a.mul(l,R)}return l}}function Vn(t){return t%Pe===Xe?Je:t%$e===ze?Nn:t%Qe===Tn?Cn(t):Fe(t)}var Dn=["create","isValid","is0","neg","inv","sqrt","sqr","eql","add","sub","mul","pow","div","addN","subN","mulN","sqrN"];function be(t){let e={ORDER:"bigint",MASK:"bigint",BYTES:"number",BITS:"number"},r=Dn.reduce((n,o)=>(n[o]="function",n),e);return Nt(t,r),t}function Zn(t,e,r){if(r<W)throw new Error("invalid exponent, negatives unsupported");if(r===W)return t.ONE;if(r===j)return e;let n=t.ONE,o=e;for(;r>W;)r&j&&(n=t.mul(n,o)),o=t.sqr(o),r>>=j;return n}function Pt(t,e,r=!1){let n=new Array(e.length).fill(r?t.ZERO:void 0),o=e.reduce((i,f,a)=>t.is0(f)?i:(n[a]=i,t.mul(i,f)),t.ONE),s=t.inv(o);return e.reduceRight((i,f,a)=>t.is0(f)?i:(n[a]=t.mul(i,n[a]),t.mul(i,f)),s),n}function We(t,e){let r=(t.ORDER-j)/yt,n=t.pow(e,r),o=t.eql(n,t.ONE),s=t.eql(n,t.ZERO),i=t.eql(n,t.neg(t.ONE));if(!o&&!s&&!i)throw new Error("invalid Legendre symbol result");return o?1:s?0:-1}function zt(t,e){e!==void 0&&It(e);let r=e!==void 0?e:t.toString(2).length,n=Math.ceil(r/8);return{nBitLength:r,nByteLength:n}}function tt(t,e,r=!1,n={}){if(t<=W)throw new Error("invalid field: expected ORDER > 0, got "+t);let o,s,i=!1,f;if(typeof e=="object"&&e!=null){if(n.sqrt||r)throw new Error("cannot specify opts in two arguments");let c=e;c.BITS&&(o=c.BITS),c.sqrt&&(s=c.sqrt),typeof c.isLE=="boolean"&&(r=c.isLE),typeof c.modFromBytes=="boolean"&&(i=c.modFromBytes),f=c.allowedLengths}else typeof e=="number"&&(o=e),n.sqrt&&(s=n.sqrt);let{nBitLength:a,nByteLength:b}=zt(t,o);if(b>2048)throw new Error("invalid field: expected ORDER of <= 2048 bytes");let g,x=Object.freeze({ORDER:t,isLE:r,BITS:a,BYTES:b,MASK:ht(a),ZERO:W,ONE:j,allowedLengths:f,create:c=>J(c,t),isValid:c=>{if(typeof c!="bigint")throw new Error("invalid field element: expected bigint, got "+typeof c);return W<=c&&c<t},is0:c=>c===W,isValidNot0:c=>!x.is0(c)&&x.isValid(c),isOdd:c=>(c&j)===j,neg:c=>J(-c,t),eql:(c,l)=>c===l,sqr:c=>J(c*c,t),add:(c,l)=>J(c+l,t),sub:(c,l)=>J(c-l,t),mul:(c,l)=>J(c*l,t),pow:(c,l)=>Zn(x,c,l),div:(c,l)=>J(c*Ye(l,t),t),sqrN:c=>c*c,addN:(c,l)=>c+l,subN:(c,l)=>c-l,mulN:(c,l)=>c*l,inv:c=>Ye(c,t),sqrt:s||(c=>(g||(g=Vn(t)),g(x,c))),toBytes:c=>r?le(c,b):Wt(c,b),fromBytes:(c,l=!0)=>{if(f){if(!f.includes(c.length)||c.length>b)throw new Error("Field.fromBytes: expected "+f+" bytes, got "+c.length);let y=new Uint8Array(b);y.set(c,r?0:y.length-c.length),c=y}if(c.length!==b)throw new Error("Field.fromBytes: expected "+b+" bytes, got "+c.length);let m=r?ue(c):St(c);if(i&&(m=J(m,t)),!l&&!x.isValid(m))throw new Error("invalid field element: outside of range 0..ORDER");return m},invertBatch:c=>Pt(x,c),cmov:(c,l,m)=>m?l:c});return Object.freeze(x)}function tn(t){if(typeof t!="bigint")throw new Error("field order must be bigint");let e=t.toString(2).length;return Math.ceil(e/8)}function xe(t){let e=tn(t);return e+Math.ceil(e/2)}function en(t,e,r=!1){let n=t.length,o=tn(e),s=xe(e);if(n<16||n<s||n>1024)throw new Error("expected "+s+"-1024 bytes of input, got "+n);let i=r?ue(t):St(t),f=J(i,e-j)+j;return r?le(f,o):Wt(f,o)}var At=BigInt(0),Bt=BigInt(1);function Ct(t,e){let r=e.negate();return t?r:e}function Qt(t,e){let r=Pt(t.Fp,e.map(n=>n.Z));return e.map((n,o)=>t.fromAffine(n.toAffine(r[o])))}function sn(t,e){if(!Number.isSafeInteger(t)||t<=0||t>e)throw new Error("invalid window size, expected [1.."+e+"], got W="+t)}function pe(t,e){sn(t,e);let r=Math.ceil(e/t)+1,n=2**(t-1),o=2**t,s=ht(t),i=BigInt(t);return{windows:r,windowSize:n,mask:s,maxNumber:o,shiftBy:i}}function nn(t,e,r){let{windowSize:n,mask:o,maxNumber:s,shiftBy:i}=r,f=Number(t&o),a=t>>i;f>n&&(f-=s,a+=Bt);let b=e*n,g=b+Math.abs(f)-1,x=f===0,c=f<0,l=e%2!==0;return{nextN:a,offset:g,isZero:x,isNeg:c,isNegF:l,offsetF:b}}function kn(t,e){if(!Array.isArray(t))throw new Error("array expected");t.forEach((r,n)=>{if(!(r instanceof e))throw new Error("invalid point at index "+n)})}function Mn(t,e){if(!Array.isArray(t))throw new Error("array of scalars expected");t.forEach((r,n)=>{if(!e.isValid(r))throw new Error("invalid scalar at index "+n)})}var ge=new WeakMap,fn=new WeakMap;function me(t){return fn.get(t)||1}function rn(t){if(t!==At)throw new Error("invalid wNAF")}var $t=class{constructor(e,r){this.BASE=e.BASE,this.ZERO=e.ZERO,this.Fn=e.Fn,this.bits=r}_unsafeLadder(e,r,n=this.ZERO){let o=e;for(;r>At;)r&Bt&&(n=n.add(o)),o=o.double(),r>>=Bt;return n}precomputeWindow(e,r){let{windows:n,windowSize:o}=pe(r,this.bits),s=[],i=e,f=i;for(let a=0;a<n;a++){f=i,s.push(f);for(let b=1;b<o;b++)f=f.add(i),s.push(f);i=f.double()}return s}wNAF(e,r,n){if(!this.Fn.isValid(n))throw new Error("invalid scalar");let o=this.ZERO,s=this.BASE,i=pe(e,this.bits);for(let f=0;f<i.windows;f++){let{nextN:a,offset:b,isZero:g,isNeg:x,isNegF:c,offsetF:l}=nn(n,f,i);n=a,g?s=s.add(Ct(c,r[l])):o=o.add(Ct(x,r[b]))}return rn(n),{p:o,f:s}}wNAFUnsafe(e,r,n,o=this.ZERO){let s=pe(e,this.bits);for(let i=0;i<s.windows&&n!==At;i++){let{nextN:f,offset:a,isZero:b,isNeg:g}=nn(n,i,s);if(n=f,!b){let x=r[a];o=o.add(g?x.negate():x)}}return rn(n),o}getPrecomputes(e,r,n){let o=ge.get(r);return o||(o=this.precomputeWindow(r,e),e!==1&&(typeof n=="function"&&(o=n(o)),ge.set(r,o))),o}cached(e,r,n){let o=me(e);return this.wNAF(o,this.getPrecomputes(o,e,n),r)}unsafe(e,r,n,o){let s=me(e);return s===1?this._unsafeLadder(e,r,o):this.wNAFUnsafe(s,this.getPrecomputes(s,e,n),r,o)}createCache(e,r){sn(r,this.bits),fn.set(e,r),ge.delete(e)}hasCache(e){return me(e)!==1}};function cn(t,e,r,n){let o=e,s=t.ZERO,i=t.ZERO;for(;r>At||n>At;)r&Bt&&(s=s.add(o)),n&Bt&&(i=i.add(o)),o=o.double(),r>>=Bt,n>>=Bt;return{p1:s,p2:i}}function an(t,e,r,n){kn(r,t),Mn(n,e);let o=r.length,s=n.length;if(o!==s)throw new Error("arrays of points and scalars must have equal length");let i=t.ZERO,f=Xt(BigInt(o)),a=1;f>12?a=f-3:f>4?a=f-2:f>0&&(a=2);let b=ht(a),g=new Array(Number(b)+1).fill(i),x=Math.floor((e.BITS-1)/a)*a,c=i;for(let l=x;l>=0;l-=a){g.fill(i);for(let y=0;y<s;y++){let I=n[y],R=Number(I>>BigInt(l)&b);g[R]=g[R].add(r[y])}let m=i;for(let y=g.length-1,I=i;y>0;y--)I=I.add(g[y]),m=m.add(I);if(c=c.add(m),l!==0)for(let y=0;y<a;y++)c=c.double()}return c}function on(t,e,r){if(e){if(e.ORDER!==t)throw new Error("Field.ORDER must match order: Fp == p, Fn == n");return be(e),e}else return tt(t,{isLE:r})}function un(t,e,r={},n){if(n===void 0&&(n=t==="edwards"),!e||typeof e!="object")throw new Error(`expected valid ${t} CURVE object`);for(let a of["p","n","h"]){let b=e[a];if(!(typeof b=="bigint"&&b>At))throw new Error(`CURVE.${a} must be positive bigint`)}let o=on(e.p,r.Fp,n),s=on(e.n,r.Fn,n),f=["Gx","Gy","a",t==="weierstrass"?"b":"d"];for(let a of f)if(!o.isValid(e[a]))throw new Error(`CURVE.${a} must be valid field element of CURVE.Fp`);return e=Object.freeze(Object.assign({},e)),{CURVE:e,Fp:o,Fn:s}}var ln=(t,e)=>(t+(t>=0?e:-e)/dn)/e;function jn(t,e,r){let[[n,o],[s,i]]=e,f=ln(i*t,r),a=ln(-o*t,r),b=t-f*n-a*s,g=-f*o-a*i,x=b<ft,c=g<ft;x&&(b=-b),c&&(g=-g);let l=ht(Math.ceil(Xt(r)/2))+Ht;if(b<ft||b>=l||g<ft||g>=l)throw new Error("splitScalar (endomorphism): failed, k="+t);return{k1neg:x,k1:b,k2neg:c,k2:g}}function ye(t){if(!["compact","recovered","der"].includes(t))throw new Error('Signature format must be "compact", "recovered", or "der"');return t}function we(t,e){let r={};for(let n of Object.keys(e))r[n]=t[n]===void 0?e[n]:t[n];return qt(r.lowS,"lowS"),qt(r.prehash,"prehash"),r.format!==void 0&&ye(r.format),r}var Be=class extends Error{constructor(e=""){super(e)}},it={Err:Be,_tlv:{encode:(t,e)=>{let{Err:r}=it;if(t<0||t>256)throw new r("tlv.encode: wrong tag");if(e.length&1)throw new r("tlv.encode: unpadded data");let n=e.length/2,o=Tt(n);if(o.length/2&128)throw new r("tlv.encode: long form length too big");let s=n>127?Tt(o.length/2|128):"";return Tt(t)+s+o+e},decode(t,e){let{Err:r}=it,n=0;if(t<0||t>256)throw new r("tlv.encode: wrong tag");if(e.length<2||e[n++]!==t)throw new r("tlv.decode: wrong tlv");let o=e[n++],s=!!(o&128),i=0;if(!s)i=o;else{let a=o&127;if(!a)throw new r("tlv.decode(long): indefinite length not supported");if(a>4)throw new r("tlv.decode(long): byte length is too big");let b=e.subarray(n,n+a);if(b.length!==a)throw new r("tlv.decode: length bytes not complete");if(b[0]===0)throw new r("tlv.decode(long): zero leftmost byte");for(let g of b)i=i<<8|g;if(n+=a,i<128)throw new r("tlv.decode(long): not minimal encoding")}let f=e.subarray(n,n+i);if(f.length!==i)throw new r("tlv.decode: wrong value length");return{v:f,l:e.subarray(n+i)}}},_int:{encode(t){let{Err:e}=it;if(t<ft)throw new e("integer: negative integers are not allowed");let r=Tt(t);if(Number.parseInt(r[0],16)&8&&(r="00"+r),r.length&1)throw new e("unexpected DER parsing assertion: unpadded hex");return r},decode(t){let{Err:e}=it;if(t[0]&128)throw new e("invalid signature integer: negative");if(t[0]===0&&!(t[1]&128))throw new e("invalid signature integer: unnecessary leading zero");return St(t)}},toSig(t){let{Err:e,_int:r,_tlv:n}=it,o=M("signature",t),{v:s,l:i}=n.decode(48,o);if(i.length)throw new e("invalid signature: left bytes after parsing");let{v:f,l:a}=n.decode(2,s),{v:b,l:g}=n.decode(2,a);if(g.length)throw new e("invalid signature: left bytes after parsing");return{r:r.decode(f),s:r.decode(b)}},hexFromSig(t){let{_tlv:e,_int:r}=it,n=e.encode(2,r.encode(t.r)),o=e.encode(2,r.encode(t.s)),s=n+o;return e.encode(48,s)}},ft=BigInt(0),Ht=BigInt(1),dn=BigInt(2),Jt=BigInt(3),Gn=BigInt(4);function _t(t,e){let{BYTES:r}=t,n;if(typeof e=="bigint")n=e;else{let o=M("private key",e);try{n=t.fromBytes(o)}catch{throw new Error(`invalid private key: expected ui8a of size ${r}, got ${typeof e}`)}}if(!t.isValidNot0(n))throw new Error("invalid private key: out of range [1..N-1]");return n}function Kn(t,e={}){let r=un("weierstrass",t,e),{Fp:n,Fn:o}=r,s=r.CURVE,{h:i,n:f}=s;Nt(e,{},{allowInfinityPoint:"boolean",clearCofactor:"function",isTorsionFree:"function",fromBytes:"function",toBytes:"function",endo:"object",wrapPrivateKey:"boolean"});let{endo:a}=e;if(a&&(!n.is0(s.a)||typeof a.beta!="bigint"||!Array.isArray(a.basises)))throw new Error('invalid endo: expected "beta": bigint and "basises": array');let b=bn(n,o);function g(){if(!n.isOdd)throw new Error("compression is not supported: Field does not have .isOdd()")}function x(O,h,d){let{x:u,y:p}=h.toAffine(),w=n.toBytes(u);if(qt(d,"isCompressed"),d){g();let v=!n.isOdd(p);return Q(hn(v),w)}else return Q(Uint8Array.of(4),w,n.toBytes(p))}function c(O){dt(O,void 0,"Point");let{publicKey:h,publicKeyUncompressed:d}=b,u=O.length,p=O[0],w=O.subarray(1);if(u===h&&(p===2||p===3)){let v=n.fromBytes(w);if(!n.isValid(v))throw new Error("bad point: is not on curve, wrong x");let E=y(v),B;try{B=n.sqrt(E)}catch(N){let L=N instanceof Error?": "+N.message:"";throw new Error("bad point: is not on curve, sqrt error"+L)}g();let S=n.isOdd(B);return(p&1)===1!==S&&(B=n.neg(B)),{x:v,y:B}}else if(u===d&&p===4){let v=n.BYTES,E=n.fromBytes(w.subarray(0,v)),B=n.fromBytes(w.subarray(v,v*2));if(!I(E,B))throw new Error("bad point: is not on curve");return{x:E,y:B}}else throw new Error(`bad point: got length ${u}, expected compressed=${h} or uncompressed=${d}`)}let l=e.toBytes||x,m=e.fromBytes||c;function y(O){let h=n.sqr(O),d=n.mul(h,O);return n.add(n.add(d,n.mul(O,s.a)),s.b)}function I(O,h){let d=n.sqr(h),u=y(O);return n.eql(d,u)}if(!I(s.Gx,s.Gy))throw new Error("bad curve params: generator point");let R=n.mul(n.pow(s.a,Jt),Gn),et=n.mul(n.sqr(s.b),BigInt(27));if(n.is0(n.add(R,et)))throw new Error("bad curve params: a or b");function A(O,h,d=!1){if(!n.isValid(h)||d&&n.is0(h))throw new Error(`bad point coordinate ${O}`);return h}function K(O){if(!(O instanceof _))throw new Error("ProjectivePoint expected")}function G(O){if(!a||!a.basises)throw new Error("no endo");return jn(O,a.basises,o.ORDER)}let bt=de((O,h)=>{let{X:d,Y:u,Z:p}=O;if(n.eql(p,n.ONE))return{x:d,y:u};let w=O.is0();h==null&&(h=w?n.ONE:n.inv(p));let v=n.mul(d,h),E=n.mul(u,h),B=n.mul(p,h);if(w)return{x:n.ZERO,y:n.ZERO};if(!n.eql(B,n.ONE))throw new Error("invZ was invalid");return{x:v,y:E}}),ct=de(O=>{if(O.is0()){if(e.allowInfinityPoint&&!n.is0(O.Y))return;throw new Error("bad point: ZERO")}let{x:h,y:d}=O.toAffine();if(!n.isValid(h)||!n.isValid(d))throw new Error("bad point: x or y not field elements");if(!I(h,d))throw new Error("bad point: equation left != right");if(!O.isTorsionFree())throw new Error("bad point: not in prime-order subgroup");return!0});function Z(O,h,d,u,p){return d=new _(n.mul(d.X,O),d.Y,d.Z),h=Ct(u,h),d=Ct(p,d),h.add(d)}class _{constructor(h,d,u){this.X=A("x",h),this.Y=A("y",d,!0),this.Z=A("z",u),Object.freeze(this)}static CURVE(){return s}static fromAffine(h){let{x:d,y:u}=h||{};if(!h||!n.isValid(d)||!n.isValid(u))throw new Error("invalid affine point");if(h instanceof _)throw new Error("projective point not allowed");return n.is0(d)&&n.is0(u)?_.ZERO:new _(d,u,n.ONE)}static fromBytes(h){let d=_.fromAffine(m(dt(h,void 0,"point")));return d.assertValidity(),d}static fromHex(h){return _.fromBytes(M("pointHex",h))}get x(){return this.toAffine().x}get y(){return this.toAffine().y}precompute(h=8,d=!0){return P.createCache(this,h),d||this.multiply(Jt),this}assertValidity(){ct(this)}hasEvenY(){let{y:h}=this.toAffine();if(!n.isOdd)throw new Error("Field doesn't support isOdd");return!n.isOdd(h)}equals(h){K(h);let{X:d,Y:u,Z:p}=this,{X:w,Y:v,Z:E}=h,B=n.eql(n.mul(d,E),n.mul(w,p)),S=n.eql(n.mul(u,E),n.mul(v,p));return B&&S}negate(){return new _(this.X,n.neg(this.Y),this.Z)}double(){let{a:h,b:d}=s,u=n.mul(d,Jt),{X:p,Y:w,Z:v}=this,E=n.ZERO,B=n.ZERO,S=n.ZERO,H=n.mul(p,p),N=n.mul(w,w),L=n.mul(v,v),U=n.mul(p,w);return U=n.add(U,U),S=n.mul(p,v),S=n.add(S,S),E=n.mul(h,S),B=n.mul(u,L),B=n.add(E,B),E=n.sub(N,B),B=n.add(N,B),B=n.mul(E,B),E=n.mul(U,E),S=n.mul(u,S),L=n.mul(h,L),U=n.sub(H,L),U=n.mul(h,U),U=n.add(U,S),S=n.add(H,H),H=n.add(S,H),H=n.add(H,L),H=n.mul(H,U),B=n.add(B,H),L=n.mul(w,v),L=n.add(L,L),H=n.mul(L,U),E=n.sub(E,H),S=n.mul(L,N),S=n.add(S,S),S=n.add(S,S),new _(E,B,S)}add(h){K(h);let{X:d,Y:u,Z:p}=this,{X:w,Y:v,Z:E}=h,B=n.ZERO,S=n.ZERO,H=n.ZERO,N=s.a,L=n.mul(s.b,Jt),U=n.mul(d,w),q=n.mul(u,v),C=n.mul(p,E),Y=n.add(d,u),T=n.add(w,v);Y=n.mul(Y,T),T=n.add(U,q),Y=n.sub(Y,T),T=n.add(d,p);let k=n.add(w,E);return T=n.mul(T,k),k=n.add(U,C),T=n.sub(T,k),k=n.add(u,p),B=n.add(v,E),k=n.mul(k,B),B=n.add(q,C),k=n.sub(k,B),H=n.mul(N,T),B=n.mul(L,C),H=n.add(B,H),B=n.sub(q,H),H=n.add(q,H),S=n.mul(B,H),q=n.add(U,U),q=n.add(q,U),C=n.mul(N,C),T=n.mul(L,T),q=n.add(q,C),C=n.sub(U,C),C=n.mul(N,C),T=n.add(T,C),U=n.mul(q,T),S=n.add(S,U),U=n.mul(k,T),B=n.mul(Y,B),B=n.sub(B,U),U=n.mul(Y,q),H=n.mul(k,H),H=n.add(H,U),new _(B,S,H)}subtract(h){return this.add(h.negate())}is0(){return this.equals(_.ZERO)}multiply(h){let{endo:d}=e;if(!o.isValidNot0(h))throw new Error("invalid scalar: out of range");let u,p,w=v=>P.cached(this,v,E=>Qt(_,E));if(d){let{k1neg:v,k1:E,k2neg:B,k2:S}=G(h),{p:H,f:N}=w(E),{p:L,f:U}=w(S);p=N.add(U),u=Z(d.beta,H,L,v,B)}else{let{p:v,f:E}=w(h);u=v,p=E}return Qt(_,[u,p])[0]}multiplyUnsafe(h){let{endo:d}=e,u=this;if(!o.isValid(h))throw new Error("invalid scalar: out of range");if(h===ft||u.is0())return _.ZERO;if(h===Ht)return u;if(P.hasCache(this))return this.multiply(h);if(d){let{k1neg:p,k1:w,k2neg:v,k2:E}=G(h),{p1:B,p2:S}=cn(_,u,w,E);return Z(d.beta,B,S,p,v)}else return P.unsafe(u,h)}multiplyAndAddUnsafe(h,d,u){let p=this.multiplyUnsafe(d).add(h.multiplyUnsafe(u));return p.is0()?void 0:p}toAffine(h){return bt(this,h)}isTorsionFree(){let{isTorsionFree:h}=e;return i===Ht?!0:h?h(_,this):P.unsafe(this,f).is0()}clearCofactor(){let{clearCofactor:h}=e;return i===Ht?this:h?h(_,this):this.multiplyUnsafe(i)}isSmallOrder(){return this.multiplyUnsafe(i).is0()}toBytes(h=!0){return qt(h,"isCompressed"),this.assertValidity(),l(_,this,h)}toHex(h=!0){return X(this.toBytes(h))}toString(){return`<Point ${this.is0()?"ZERO":this.toHex()}>`}get px(){return this.X}get py(){return this.X}get pz(){return this.Z}toRawBytes(h=!0){return this.toBytes(h)}_setWindowSize(h){this.precompute(h)}static normalizeZ(h){return Qt(_,h)}static msm(h,d){return an(_,o,h,d)}static fromPrivateKey(h){return _.BASE.multiply(_t(o,h))}}_.BASE=new _(s.Gx,s.Gy,n.ONE),_.ZERO=new _(n.ZERO,n.ONE,n.ZERO),_.Fp=n,_.Fn=o;let nt=o.BITS,P=new $t(_,e.endo?Math.ceil(nt/2):nt);return _.BASE.precompute(8),_}function hn(t){return Uint8Array.of(t?2:3)}function bn(t,e){return{secretKey:e.BYTES,publicKey:1+t.BYTES,publicKeyUncompressed:1+2*t.BYTES,publicKeyHasPrefix:!0,signature:2*e.BYTES}}function Yn(t,e={}){let{Fn:r}=t,n=e.randomBytes||jt,o=Object.assign(bn(t.Fp,r),{seed:xe(r.ORDER)});function s(l){try{return!!_t(r,l)}catch{return!1}}function i(l,m){let{publicKey:y,publicKeyUncompressed:I}=o;try{let R=l.length;return m===!0&&R!==y||m===!1&&R!==I?!1:!!t.fromBytes(l)}catch{return!1}}function f(l=n(o.seed)){return en(dt(l,o.seed,"seed"),r.ORDER)}function a(l,m=!0){return t.BASE.multiply(_t(r,l)).toBytes(m)}function b(l){let m=f(l);return{secretKey:m,publicKey:a(m)}}function g(l){if(typeof l=="bigint")return!1;if(l instanceof t)return!0;let{secretKey:m,publicKey:y,publicKeyUncompressed:I}=o;if(r.allowedLengths||m===y)return;let R=M("key",l).length;return R===y||R===I}function x(l,m,y=!0){if(g(l)===!0)throw new Error("first arg must be private key");if(g(m)===!1)throw new Error("second arg must be public key");let I=_t(r,l);return t.fromHex(m).multiply(I).toBytes(y)}return Object.freeze({getPublicKey:a,getSharedSecret:x,keygen:b,Point:t,utils:{isValidSecretKey:s,isValidPublicKey:i,randomSecretKey:f,isValidPrivateKey:s,randomPrivateKey:f,normPrivateKeyToScalar:l=>_t(r,l),precompute(l=8,m=t.BASE){return m.precompute(l,!1)}},lengths:o})}function Wn(t,e,r={}){Dt(e),Nt(r,{},{hmac:"function",lowS:"boolean",randomBytes:"function",bits2int:"function",bits2int_modN:"function"});let n=r.randomBytes||jt,o=r.hmac||((d,...u)=>ie(e,d,Q(...u))),{Fp:s,Fn:i}=t,{ORDER:f,BITS:a}=i,{keygen:b,getPublicKey:g,getSharedSecret:x,utils:c,lengths:l}=Yn(t,r),m={prehash:!1,lowS:typeof r.lowS=="boolean"?r.lowS:!1,format:void 0,extraEntropy:!1},y="compact";function I(d){let u=f>>Ht;return d>u}function R(d,u){if(!i.isValidNot0(u))throw new Error(`invalid signature ${d}: out of range 1..Point.Fn.ORDER`);return u}function et(d,u){ye(u);let p=l.signature,w=u==="compact"?p:u==="recovered"?p+1:void 0;return dt(d,w,`${u} signature`)}class A{constructor(u,p,w){this.r=R("r",u),this.s=R("s",p),w!=null&&(this.recovery=w),Object.freeze(this)}static fromBytes(u,p=y){et(u,p);let w;if(p==="der"){let{r:S,s:H}=it.toSig(dt(u));return new A(S,H)}p==="recovered"&&(w=u[0],p="compact",u=u.subarray(1));let v=i.BYTES,E=u.subarray(0,v),B=u.subarray(v,v*2);return new A(i.fromBytes(E),i.fromBytes(B),w)}static fromHex(u,p){return this.fromBytes(gt(u),p)}addRecoveryBit(u){return new A(this.r,this.s,u)}recoverPublicKey(u){let p=s.ORDER,{r:w,s:v,recovery:E}=this;if(E==null||![0,1,2,3].includes(E))throw new Error("recovery id invalid");if(f*dn<p&&E>1)throw new Error("recovery id is ambiguous for h>1 curve");let S=E===2||E===3?w+f:w;if(!s.isValid(S))throw new Error("recovery id 2 or 3 invalid");let H=s.toBytes(S),N=t.fromBytes(Q(hn((E&1)===0),H)),L=i.inv(S),U=G(M("msgHash",u)),q=i.create(-U*L),C=i.create(v*L),Y=t.BASE.multiplyUnsafe(q).add(N.multiplyUnsafe(C));if(Y.is0())throw new Error("point at infinify");return Y.assertValidity(),Y}hasHighS(){return I(this.s)}toBytes(u=y){if(ye(u),u==="der")return gt(it.hexFromSig(this));let p=i.toBytes(this.r),w=i.toBytes(this.s);if(u==="recovered"){if(this.recovery==null)throw new Error("recovery bit must be present");return Q(Uint8Array.of(this.recovery),p,w)}return Q(p,w)}toHex(u){return X(this.toBytes(u))}assertValidity(){}static fromCompact(u){return A.fromBytes(M("sig",u),"compact")}static fromDER(u){return A.fromBytes(M("sig",u),"der")}normalizeS(){return this.hasHighS()?new A(this.r,i.neg(this.s),this.recovery):this}toDERRawBytes(){return this.toBytes("der")}toDERHex(){return X(this.toBytes("der"))}toCompactRawBytes(){return this.toBytes("compact")}toCompactHex(){return X(this.toBytes("compact"))}}let K=r.bits2int||function(u){if(u.length>8192)throw new Error("input is too large");let p=St(u),w=u.length*8-a;return w>0?p>>BigInt(w):p},G=r.bits2int_modN||function(u){return i.create(K(u))},bt=ht(a);function ct(d){return Ge("num < 2^"+a,d,ft,bt),i.toBytes(d)}function Z(d,u){return dt(d,void 0,"message"),u?dt(e(d),void 0,"prehashed message"):d}function _(d,u,p){if(["recovered","canonical"].some(q=>q in p))throw new Error("sign() legacy options not supported");let{lowS:w,prehash:v,extraEntropy:E}=we(p,m);d=Z(d,v);let B=G(d),S=_t(i,u),H=[ct(S),ct(B)];if(E!=null&&E!==!1){let q=E===!0?n(l.secretKey):E;H.push(M("extraEntropy",q))}let N=Q(...H),L=B;function U(q){let C=K(q);if(!i.isValidNot0(C))return;let Y=i.inv(C),T=t.BASE.multiply(C).toAffine(),k=i.create(T.x);if(k===ft)return;let Vt=i.create(Y*i.create(L+k*S));if(Vt===ft)return;let Ee=(T.x===k?0:2)|Number(T.y&Ht),ve=Vt;return w&&I(Vt)&&(ve=i.neg(Vt),Ee^=1),new A(k,ve,Ee)}return{seed:N,k2sig:U}}function nt(d,u,p={}){d=M("message",d);let{seed:w,k2sig:v}=_(d,u,p);return Ke(e.outputLen,i.BYTES,o)(w,v)}function P(d){let u,p=typeof d=="string"||pt(d),w=!p&&d!==null&&typeof d=="object"&&typeof d.r=="bigint"&&typeof d.s=="bigint";if(!p&&!w)throw new Error("invalid signature, expected Uint8Array, hex string or Signature instance");if(w)u=new A(d.r,d.s);else if(p){try{u=A.fromBytes(M("sig",d),"der")}catch(v){if(!(v instanceof it.Err))throw v}if(!u)try{u=A.fromBytes(M("sig",d),"compact")}catch{return!1}}return u||!1}function O(d,u,p,w={}){let{lowS:v,prehash:E,format:B}=we(w,m);if(p=M("publicKey",p),u=Z(M("message",u),E),"strict"in w)throw new Error("options.strict was renamed to lowS");let S=B===void 0?P(d):A.fromBytes(M("sig",d),B);if(S===!1)return!1;try{let H=t.fromBytes(p);if(v&&S.hasHighS())return!1;let{r:N,s:L}=S,U=G(u),q=i.inv(L),C=i.create(U*q),Y=i.create(N*q),T=t.BASE.multiplyUnsafe(C).add(H.multiplyUnsafe(Y));return T.is0()?!1:i.create(T.x)===N}catch{return!1}}function h(d,u,p={}){let{prehash:w}=we(p,m);return u=Z(u,w),A.fromBytes(d,"recovered").recoverPublicKey(u).toBytes()}return Object.freeze({keygen:b,getPublicKey:g,getSharedSecret:x,utils:c,lengths:l,Point:t,sign:nt,verify:O,recoverPublicKey:h,Signature:A,hash:e})}function Xn(t){let e={a:t.a,b:t.b,p:t.Fp.ORDER,n:t.n,h:t.h,Gx:t.Gx,Gy:t.Gy},r=t.Fp,n=t.allowedPrivateKeyLengths?Array.from(new Set(t.allowedPrivateKeyLengths.map(i=>Math.ceil(i/2)))):void 0,o=tt(e.n,{BITS:t.nBitLength,allowedLengths:n,modFromBytes:t.wrapPrivateKey}),s={Fp:r,Fn:o,allowInfinityPoint:t.allowInfinityPoint,endo:t.endo,isTorsionFree:t.isTorsionFree,clearCofactor:t.clearCofactor,fromBytes:t.fromBytes,toBytes:t.toBytes};return{CURVE:e,curveOpts:s}}function Pn(t){let{CURVE:e,curveOpts:r}=Xn(t),n={hmac:t.hmac,randomBytes:t.randomBytes,lowS:t.lowS,bits2int:t.bits2int,bits2int_modN:t.bits2int_modN};return{CURVE:e,curveOpts:r,hash:t.hash,ecdsaOpts:n}}function zn(t,e){let r=e.Point;return Object.assign({},e,{ProjectivePoint:r,CURVE:Object.assign({},t,zt(r.Fn.ORDER,r.Fn.BITS))})}function xn(t){let{CURVE:e,curveOpts:r,hash:n,ecdsaOpts:o}=Pn(t),s=Kn(e,r),i=Wn(s,n,o);return zn(t,i)}function Ft(t,e){let r=n=>xn({...t,hash:n});return{...r(e),create:r}}var pn={p:BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),n:BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),h:BigInt(1),a:BigInt("0xffffffff00000001000000000000000000000000fffffffffffffffffffffffc"),b:BigInt("0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b"),Gx:BigInt("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"),Gy:BigInt("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")},gn={p:BigInt("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff"),n:BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973"),h:BigInt(1),a:BigInt("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000fffffffc"),b:BigInt("0xb3312fa7e23ee7e4988e056be3f82d19181d9c6efe8141120314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aef"),Gx:BigInt("0xaa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7"),Gy:BigInt("0x3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f")},mn={p:BigInt("0x1ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"),n:BigInt("0x01fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409"),h:BigInt(1),a:BigInt("0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc"),b:BigInt("0x0051953eb9618e1c9a1f929a21a0b68540eea2da725b99b315f3b8b489918ef109e156193951ec7e937b1652c0bd3bb1bf073573df883d2c34f1ef451fd46b503f00"),Gx:BigInt("0x00c6858e06b70404e9cd9e3ecb662395b4429c648139053fb521f828af606b4d3dbaa14b5e77efe75928fe1dc127a2ffa8de3348b3c1856a429bf97e7e31c2e5bd66"),Gy:BigInt("0x011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a272c24088be94769fd16650")},$n=tt(pn.p),Qn=tt(gn.p),Jn=tt(mn.p);var te=Ft({...pn,Fp:$n,lowS:!1},De);var Nr=Ft({...gn,Fp:Qn,lowS:!1},ke);var Cr=Ft({...mn,Fp:Jn,lowS:!1,allowedPrivateKeyLengths:[130,131,132]},Ze);function Fn(){return X(te.utils.randomPrivateKey())}function wn(t){return X(te.getPublicKey(t,!1))}function tr(t,e,r){let n=te.sign(kt("Volume-v1|"+e+"|"+r),t,{prehash:!0});return"resume "+wn(t).slice(2,34)+" "+n.toCompactHex()}return An(er);})();
+/*! Bundled license information:
+
+@noble/hashes/esm/utils.js:
+  (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/utils.js:
+@noble/curves/esm/abstract/modular.js:
+@noble/curves/esm/abstract/curve.js:
+@noble/curves/esm/abstract/weierstrass.js:
+@noble/curves/esm/_shortw_utils.js:
+@noble/curves/esm/nist.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+*/
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const db=c=>(c?'−':'')+(c/2).toFixed(1);
+const dial=$('dial'),slider=$('volume'),mute=$('mute'),dialog=$('confirm');
+for(let i=0;i<=48;i++){
+  const t=(-194+208*i/48)*Math.PI/180;
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  for(const [idx,r] of [[1,153],[2,i%6?157:163]]){
+    line.setAttribute('x'+idx,170+r*Math.cos(t)); line.setAttribute('y'+idx,168+r*Math.sin(t));
+  }
+  line.setAttribute('stroke',i%6?'#43606c':'#9cb4be');
+  line.setAttribute('stroke-width',i%6?1:2);
+  $('marks').append(line);
+}
+// Only a fresh signature resumes a trusted Wi-Fi session. Never send the private key.
+let trustSlot='',lastNonce='',supportsTrust=false,wasActive=false;
+function selectIdentity(slot){
+  trustSlot=slot;lastNonce='';wasActive=false;supportsTrust=false;
+  $('remember').checked=true;
+  $('rememberRow').hidden=true;
+}
+function storedIdentity(){
+  try{return localStorage.getItem(trustSlot);}catch{return null;}
+}
+function trustOffer(s){
+  supportsTrust=!!s.remember && !!trustSlot && (s.pair!=='other'||!!s.replace);
+  $('rememberRow').hidden=!supportsTrust;
+}
+function pairingBody(verb){
+  if(!supportsTrust||!$('remember').checked)return verb;
+  try{
+    const secret=storedIdentity()||VolumeSigner.generate();
+    const pub=VolumeSigner.pub(secret);
+    localStorage.setItem(trustSlot,secret);
+    if(storedIdentity()===secret)return verb+' '+pub;
+  }catch{}
+  notice('Storage unavailable. Pairing for this session only.');
+  return verb;
+}
+async function readStatus(){
+  const s=await request('status');
+  // A tab that lost control must not compete with its successor.
+  if(!s.pair && s.phase)wasActive=true;
+  const canResume=s.pair==='request'||(s.pair==='other'&&!wasActive);
+  if(!trustSlot||!canResume||!s.remember||!/^[a-f0-9]{32}$/.test(s.nonce)||lastNonce===s.nonce)return s;
+  lastNonce=s.nonce;
+  const secret=storedIdentity();
+  if(!secret)return s;
+  let proof;
+  try{
+    const fresh=makeKey();
+    proof=VolumeSigner.proof(secret,s.nonce,fresh);
+    key=fresh;
+    try{sessionStorage.setItem(sessionSlot,key);}catch{}
+  }catch{return s;}
+  const result=await request(proof);
+  if(!result.pair && result.phase)wasActive=true;
+  return result;
+}
+
+function makeKey(){
+  const a=crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
+}
+let key;
+const sessionSlot='volume-key';
+selectIdentity('volume-device-v1');
+try{key=sessionStorage.getItem('volume-key')||makeKey();sessionStorage.setItem('volume-key',key);}
+catch{key=makeKey();}
+let state=null,online=false,sending=false,reading=false,drag=null,timer=null,action=null,noticeTimer;
+function notice(msg){$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4500);}
+function enabled(){return !configuring&&online&&state&&state.phase==='ready'&&state.home&&!sending;}
+function number(s,c){
+  const value=s.dim&&!s.mute?Math.min(255,c+40):c;
+  $('reading').textContent=db(value);
+  $('progress').setAttribute('stroke-dasharray',((255-value)*100/255)+' 100');
+  slider.setAttribute('aria-valuetext',db(c)+' dB');
+}
+function release(){clearTimeout(timer);timer=null;mute.classList.remove('holding');}
+function resetInput(){drag=null;action=null;release();dialog.close();}
+let switching=false,configuring=false,replace=false;
+const nameDialog=$('nameDialog'),nameInput=$('nameInput');
+function displayName(){
+  if(!/^(?:[a-f0-9]{2}){1,32}$/.test(state?.nameHex))return '';
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(state.nameHex.match(/../g),x=>parseInt(x,16)));}
+  catch{return '';}
+}
+function showMachine(){
+  const name=displayName();
+  $('machine').hidden=!name;
+  $('brand').hidden=!!name;
+  $('machineName').textContent=name||'';
+  document.title=name?name+' · Volume Remote':'Volume Remote';
+  $('rename').disabled=!online||sending||switching||configuring;
+  if(!online||!name)nameDialog.close();
+}
+function nameHint(error=''){
+  $('nameHint').textContent=error||'Saved on this dial. The Wi-Fi name and address stay the same.';
+  $('nameHint').classList.toggle('error',!!error);
+}
+$('rename').onclick=()=>{
+  nameInput.value=displayName();
+  nameHint();
+  nameDialog.showModal();
+  nameInput.select();
+};
+$('nameCancel').onclick=()=>nameDialog.close();
+nameInput.oninput=()=>nameHint();
+$('nameForm').onsubmit=async e=>{
+  e.preventDefault();
+  const name=nameInput.value.trim();
+  const bytes=new TextEncoder().encode(name);
+  if(!name || bytes.length>32 || /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/.test(name))
+    return nameHint('Use a visible name up to 32 UTF-8 bytes (about 10 Chinese characters).');
+  if(name===displayName())return nameDialog.close();
+  if($('rename').disabled)return nameHint('Please wait and try again.');
+  const encoded=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  $('nameSave').disabled=$('nameCancel').disabled=nameInput.disabled=true;
+  try{
+    await send('rename '+encoded);
+    if(!nameDialog.open)return;
+    if(state?.nameHex===encoded)nameDialog.close();
+    else nameHint('Name not saved. Wait for the dial to be idle and try again.');
+  }finally{$('nameSave').disabled=$('nameCancel').disabled=nameInput.disabled=false;}
+};
+function render(){
+  showMachine();
+  if(switching)return;
+  $('setup').hidden=!online || !state?.direct;
+  if(!state?.direct) $('password').value='';
+  const blocked=!state?.home?'Close the menu or QR on Viewe with a swipe right.':
+    !state.mute?'Mute Viewe to change Wi-Fi.':state.busy?'Wait for relay switching to finish.':'';
+  if($('gate').textContent!==blocked)$('gate').textContent=blocked;
+  $('join').disabled=!online||configuring||!!blocked||sending;
+  $('scan').disabled=$('join').disabled;
+  $('link').textContent=!online?'Offline':!state?'Pairing':state.phase==='ready'?'Connected':'Standby';
+  $('link').classList.toggle('live',online&&!!state);
+  const setupOnly=state?.direct && state.phase==='waiting';
+  if(setupOnly && online)$('link').textContent='Paired';
+  $('controls').hidden=!state||!!setupOnly;$('pair').hidden=!!state;
+  if(!state)return;
+  const s=state;
+  const active=enabled();
+  for(const b of document.querySelectorAll('#controls button,#controls input,#controls select'))b.disabled=!active;
+  mute.disabled=configuring||!online||sending||s.phase!=='ready'||(!!s.mute&&(!active||!!s.busy));
+  if(mute.disabled)release();
+  dial.classList.toggle('quiet',!!s.mute);
+  $('mode').textContent=s.mute?'Muted':s.dim?'Dim  −20':'Volume';
+  $('note').textContent=!online?'Waiting for Viewe':s.phase!=='ready'?'Controller · '+s.phase:
+    !s.home?'Close the menu on Viewe':s.busy?'Switching relays':s.mute?'Recall level'+(s.dim?' · Dim on':''):
+    s.dim?'Before dim  '+db(s.code)+' dB':'CODE '+String(s.code).padStart(3,'0');
+  slider.max=-s.limit;$('ceiling').textContent='Max  '+db(s.limit)+' dB';
+  if(drag===null){slider.value=-s.code;number(s,s.code);}
+  for(const b of $('steps').children)b.disabled=!active||(+b.dataset.d>0?s.code<=s.limit:s.code===255);
+  $('dim').textContent=s.dim?'Restore':'Dim −20';$('dim').setAttribute('aria-pressed',!!s.dim);
+  mute.textContent=s.mute?'Hold to unmute':'Mute';mute.setAttribute('aria-pressed',!!s.mute);
+  Array.from($('memory').children).forEach((b,i)=>{
+    const val=db(Math.max(s.presets[i],s.limit));
+    if(b.dataset.value!==val){b.dataset.value=val;b.innerHTML='<small>P'+(i+1)+'</small>'+val+' dB';}
+  });
+  $('theme').selectedIndex=s.theme;
+}
+function receive(s){
+  online=true;
+  if(s.conflict){resetInput();notice('Setting changed. Check the dial and try again.');return;}
+  if(s.pair){
+    resetInput();state=null;
+    trustOffer(s);
+    const pending=s.pair==='pending', other=s.pair==='other';
+    replace=other && !!s.replace;
+    $('intro').textContent=pending?'Check the number':other?'Already paired':'Pair your phone';
+    $('connect').textContent=replace?'Pair this tab instead':'Pair with Viewe';
+    $('connect').hidden=other&&!replace;
+    $('number').textContent=pending?s.number:'';
+    $('explain').textContent=pending?'If this matches the Viewe, press the physical knob within 30 seconds.':
+      replace?'Confirm the new number on Viewe to disconnect the previous tab or phone.':
+      other?'Return to the paired tab or app. Hold the Viewe screen to open the QR and pair this tab instead.':
+      'Hold the Viewe screen to open pairing. Keep the QR screen open. Use the same home network or join the Direct network shown on the dial.';
+    $('connect').disabled=pending||(other&&!replace)||sending;
+  } else {
+    if(state&&s.revision!==state.revision) resetInput();
+    if(s.trustError && !state?.trustError)notice('Viewe could not save trusted devices. Check storage.');
+    state=s;
+  }
+}
+async function request(body){
+  const ctl=new AbortController(), stop=setTimeout(()=>ctl.abort(),1600);
+  try {
+    const r=await fetch('/api',{method:'POST',redirect:'error',headers:{'X-Volume-Key':key,'Content-Type':'text/plain'},body,signal:ctl.signal,cache:'no-store'});
+    if(!r.ok)throw Error();
+    return await r.json();
+  } finally{clearTimeout(stop);}
+}
+function offline(){online=false;resetInput();$('connect').disabled=true;notice('Reconnecting. No commands will be replayed.');}
+let generation=0;
+async function poll(){
+  if(switching||configuring||sending||reading||document.hidden)return;
+  reading=true;const g=generation;
+  try{const s=await readStatus();if(g===generation)receive(s);}
+  catch{if(g===generation)offline();}
+  finally{reading=false;render();}
+}
+async function send(body){
+  if(!online||sending||switching||configuring)return;
+  generation++;sending=true;$('connect').disabled=true;render();
+  try{const s=await request(body);sending=false;receive(s);}
+  catch{offline();}
+  finally{sending=false;render();poll();}
+}
+const hex=text=>Array.from(new TextEncoder().encode(text),b=>b.toString(16).padStart(2,'0')).join('');
+const hint=text=>$('networkNote').textContent=text;
+$('nearby').onchange=()=>{$('ssid').value=$('nearby').value;};
+$('scan').onclick=async()=>{
+  if(configuring||!state?.direct||!online||!state.mute||!state.home||state.busy)return;
+  configuring=true;render();hint('Scanning…');
+  try{
+    for(let n=0;n<16;n++){
+      const result=await request('scan');
+      if(result.scanning){await new Promise(done=>setTimeout(done,500));continue;}
+      const names=new Set();
+      for(const raw of result.networks){
+        const bytes=Uint8Array.from(raw.match(/../g),x=>parseInt(x,16));
+        const name=new TextDecoder().decode(bytes);
+        if(name&&hex(name)===raw)names.add(name);
+      }
+      $('nearby').replaceChildren(new Option('Choose a network',''),...Array.from(names,x=>new Option(x,x)));
+      $('nearby').hidden=!names.size;
+      hint(names.size?'':'Type the network name manually.');return;
+    }
+    throw Error();
+  }catch{hint('Scan unavailable. Type the network name manually.');}
+  finally{configuring=false;render();poll();}
+};
+$('join').onclick=async()=>{
+  if(configuring||!online||!state?.direct||!state.mute||state.busy||!state.home)return;
+  const name=hex($('ssid').value),pass=hex($('password').value);
+  if(!name||name.length>64||pass.length<16||pass.length>126){
+    hint('Use 1–32 bytes for the name and 8–63 bytes for the password.');return;
+  }
+  configuring=true;generation++;resetInput();render();
+  $('password').value='';
+  try{
+    const r=await request('join '+name+' '+pass);
+    if(!r.joining){hint('Unable to save. Check mute, pairing and storage.');return;}
+    $('outcome').textContent='Saved. Viewe is switching to Home Wi-Fi.';
+  }catch{
+    $('outcome').textContent='Direct stopped responding. Check Home Wi-Fi on Viewe before trying again.';
+  }finally{configuring=false;render();}
+  switching=true;state=null;online=false;
+  $('controls').hidden=$('setup').hidden=$('pair').hidden=true;
+  $('link').textContent='Setup';$('joining').hidden=false;
+};
+function command(op,n=0,rev=state?.revision){
+  if(!state||!online||sending||rev!==state.revision||(op!=='mute'&&!enabled()))return;
+  send(op+' '+n+' '+rev);
+}
+function change(op,n,level){
+  if(!enabled())return;
+  const rev=state.revision;
+  if(!state.mute&&(state.code-level>10||op==='restore')){
+    action=()=>command(op,n,rev);
+    $('question').textContent='Raise the level to '+db(state.dim&&op!=='restore'?Math.min(255,level+40):level)+' dB?';
+    dialog.showModal();$('cancel').focus();render();
+  }else command(op,n,rev);
+}
+$('accept').onclick=()=>{dialog.close();const fn=action;action=null;if(fn)fn();};
+$('cancel').onclick=resetInput;
+$('connect').onclick=()=>send(pairingBody(replace?'replace':'pair'));
+for(const b of $('steps').children)b.onclick=()=>{
+  const n=Math.max(state.limit,Math.min(255,state.code-Number(b.dataset.d))); change('set',n,n);
+};
+Array.from($('memory').children).forEach((b,i)=>b.onclick=()=>change('recall',i,Math.max(state.limit,state.presets[i])));
+slider.oninput=()=>{if(enabled()){if(drag===null)drag=state.revision;number(state,-Number(slider.value));}};
+slider.onchange=()=>{
+  const r=drag,n=-Number(slider.value);drag=null;
+  if(state&&r===state.revision)change('set',n,n);else render();
+};
+slider.onpointercancel=()=>{drag=null;render();};
+$('theme').onchange=()=>command('theme',$('theme').selectedIndex);
+$('dim').onclick=()=>state.dim?change('restore',0,state.code):command('dim');
+let beganMuted=false;
+function hold(){
+  beganMuted=!!state?.mute;
+  if(timer||!enabled()||!state.mute||state.busy)return;
+  const rev=state.revision;
+  mute.classList.add('holding');
+  timer=setTimeout(()=>{release();command('unmute',0,rev);},850);
+}
+mute.onpointerdown=e=>{if(e.button===0)hold();};
+mute.onpointerleave=mute.onpointercancel=mute.onpointerup=release;
+mute.onkeydown=e=>{if([' ','Enter'].includes(e.key)&&!e.repeat)hold();};
+mute.onkeyup=mute.onblur=release;
+mute.oncontextmenu=e=>e.preventDefault();
+mute.onclick=()=>{if(state&&!state.mute&&!beganMuted)command('mute');beganMuted=false;};
+window.addEventListener('blur',release);
+document.addEventListener('visibilitychange',()=>{resetInput();if(!document.hidden)poll();});
+setInterval(poll,350);poll();
+</script>
+</html>
